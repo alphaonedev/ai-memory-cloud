@@ -359,19 +359,19 @@ table.spec td{color:var(--ink-mid)}
         <text x="30" y="58" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">alphaonedev/ai-memory-mcp</text>
 
         <rect x="28" y="76" width="187" height="96" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.5"/>
-        <text x="40" y="98" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)">ai-memory (Distroless)</text>
-        <text x="40" y="116" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">amd64 + arm64 &middot; 65532:0</text>
-        <text x="40" y="132" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">0 shell &middot; RO rootfs &middot; CLI probe</text>
-        <text x="40" y="152" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)">Sigstore OIDC + SPDX SBOM</text>
+        <text x="40" y="98" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">ai-memory (Distroless)</text>
+        <text x="40" y="116" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">amd64 + arm64 &middot; 65532:0</text>
+        <text x="40" y="132" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">0 shell &middot; RO rootfs &middot; CLI</text>
+        <text x="40" y="152" font-family="var(--mono)" font-size="9.5" font-weight="700" fill="var(--vital-ink)">Sigstore OIDC + SPDX SBOM</text>
 
         <rect x="28" y="190" width="187" height="96" rx="10" fill="var(--panel)" stroke="var(--teal)" stroke-width="1.5"/>
-        <text x="40" y="212" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)">ai-memory-pg19</text>
-        <text x="40" y="230" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">PG 19 + AGE 1.7 + pgvector</text>
-        <text x="40" y="246" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">non-root &middot; mmap shm &middot; hostssl</text>
-        <text x="40" y="266" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--teal-ink)">CNPG Ready &middot; @sha256 Pin</text>
+        <text x="40" y="212" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">ai-memory-pg19</text>
+        <text x="40" y="230" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">PG 19 + AGE 1.7 + pgvector</text>
+        <text x="40" y="246" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">non-root &middot; mmap &middot; hostssl</text>
+        <text x="40" y="266" font-family="var(--mono)" font-size="9.5" font-weight="700" fill="var(--teal-ink)">CNPG Ready &middot; @sha256 Pin</text>
 
-        <text x="30" y="318" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">Offline Sigstore bundle +</text>
-        <text x="30" y="332" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">REGISTRY_PREFIX air-gap kit</text>
+        <text x="30" y="318" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)">Offline Sigstore bundle +</text>
+        <text x="30" y="332" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)">REGISTRY_PREFIX air-gap</text>
 
         <!-- Arrows Zone 1 -> Zone 2 -->
         <path d="M 229 124 L 278 124" stroke="var(--accent)" stroke-width="2.2" fill="none" class="flow-line" marker-end="url(#arr-gold)"/>
@@ -380,25 +380,25 @@ table.spec td{color:var(--ink-mid)}
         <!-- Zone 2: Hardened Linux Runtime (ai-memory-cloud) -->
         <rect x="284" y="18" width="386" height="324" rx="14" fill="var(--dg-zone)" stroke="var(--accent)" stroke-width="1.5"/>
         <text x="302" y="42" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent-ink)">2. HARDENED LINUX RUNTIME (ai-memory-cloud)</text>
-        <text x="302" y="58" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">Ubuntu 24.04 AppArmor Enforcing &middot; RHEL 9 / Rocky 9 / Fedora SELinux Enforcing</text>
+        <text x="302" y="58" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)">Ubuntu 24.04 AppArmor &middot; RHEL 9 / Rocky 9 / Fedora SELinux</text>
 
         <!-- Runtime Box -->
         <rect x="302" y="76" width="350" height="84" rx="11" fill="var(--panel)" stroke="var(--dg-stroke)" stroke-width="1.3"/>
         <text x="316" y="98" font-family="var(--disp)" font-size="14" font-weight="800" fill="var(--ink)">ai-memory Server + Curator (0 GPU)</text>
-        <text x="316" y="116" font-family="var(--mono)" font-size="10.5" fill="var(--ink-mid)">TLS :9077 &middot; --profile full (106 tools) &middot; Batman Forms 1&ndash;7</text>
-        <text x="316" y="134" font-family="var(--mono)" font-size="10" fill="var(--vital-ink)">RO Leaf Certs Only &middot; Zero /tmp &middot; ai_memory_t / AppArmor</text>
+        <text x="316" y="116" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">TLS :9077 &middot; --profile full (106) &middot; Batman Forms 1&ndash;7</text>
+        <text x="316" y="134" font-family="var(--mono)" font-size="9.5" fill="var(--vital-ink)">RO Leaf Certs Only &middot; Zero /tmp &middot; ai_memory_t / AppArmor</text>
         <circle cx="634" cy="96" r="4.5" fill="var(--vital)" class="pulse-dot"/>
 
         <!-- Storage Split -->
         <rect x="302" y="178" width="166" height="72" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.2"/>
-        <text x="314" y="198" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--accent-ink)">Type 1: singleton</text>
-        <text x="314" y="215" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">SQLite WAL &middot; RWO NVMe</text>
-        <text x="314" y="231" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">replicas: 1 &middot; 60s boot</text>
+        <text x="314" y="198" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--accent-ink)">Type 1: singleton</text>
+        <text x="314" y="215" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">SQLite WAL &middot; RWO NVMe</text>
+        <text x="314" y="231" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)">replicas: 1 &middot; 60s boot</text>
 
         <rect x="486" y="178" width="166" height="72" rx="10" fill="var(--dg-teal-soft)" stroke="var(--teal)" stroke-width="1.2"/>
-        <text x="498" y="198" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--teal-ink)">Type 2: enterprise-fed</text>
-        <text x="498" y="215" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">PG 19 hostssl &middot; 4-role</text>
-        <text x="498" y="231" font-family="var(--mono)" font-size="10" fill="var(--teal-ink)">postgresql_t &middot; doctor 25/25</text>
+        <text x="498" y="198" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--teal-ink)">Type 2: enterprise-fed</text>
+        <text x="498" y="215" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">PG 19 hostssl &middot; 4-role</text>
+        <text x="498" y="231" font-family="var(--mono)" font-size="9.5" fill="var(--teal-ink)">postgresql_t &middot; 25/25 ok</text>
 
         <!-- Internal MAC barrier line -->
         <line x1="385" y1="160" x2="385" y2="178" stroke="var(--accent)" stroke-width="1.8"/>
@@ -406,9 +406,9 @@ table.spec td{color:var(--ink-mid)}
 
         <!-- Delivery Targets Strip -->
         <rect x="302" y="266" width="350" height="60" rx="10" fill="var(--raise)" stroke="var(--line)" stroke-width="1.2"/>
-        <text x="316" y="286" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--ink)">4 DELIVERY SURFACES (ZERO SNOWFLAKES)</text>
-        <text x="316" y="304" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">Docker/Podman Compose &middot; Ansible MaaS (Bare Metal)</text>
-        <text x="316" y="318" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">K8s / OpenShift Helm &middot; Any Linux Cloud VM (AWS/GCP/Azure/DO)</text>
+        <text x="316" y="286" font-family="var(--mono)" font-size="9.5" font-weight="700" fill="var(--ink)">4 DELIVERY SURFACES (ZERO SNOWFLAKES)</text>
+        <text x="316" y="303" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Docker/Podman Compose &middot; Ansible MaaS (Bare Metal)</text>
+        <text x="316" y="317" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">K8s / OpenShift Helm &middot; AWS / GCP / Azure / DO VMs</text>
 
         <!-- Dynamic Arrows Zone 2 <-> Zone 3 -->
         <path id="wire-main" d="M 670 105 L 748 85" stroke="var(--accent)" stroke-width="2.4" fill="none" class="flow-line" marker-end="url(#arr-gold)" marker-start="url(#arr-gold)"/>
@@ -417,23 +417,23 @@ table.spec td{color:var(--ink-mid)}
 
         <!-- Zone 3: Decoupled 3-Role AI / LLM / Embedding Plane -->
         <rect x="754" y="18" width="272" height="324" rx="14" fill="var(--dg-zone)" stroke="var(--dg-stroke)" stroke-width="1.2"/>
-        <text x="770" y="42" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--teal-ink)" id="z3-title">3. EXTERNAL CLOUD AI PLANE</text>
+        <text x="770" y="42" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--teal-ink)" id="z3-title">3. EXTERNAL CLOUD AI PLANE</text>
 
         <rect x="770" y="58" width="240" height="74" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.3"/>
-        <text x="782" y="79" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 1: Main AI NHI / Agents</text>
-        <text x="782" y="97" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r1-line1">Claude, Gemini, Grok, Codex, OpenClaw</text>
-        <text x="782" y="114" font-family="var(--mono)" font-size="10" fill="var(--accent-ink)" id="r1-line2">Inbound MCP / TLS :9077 + Ed25519 PoP</text>
+        <text x="782" y="79" font-family="var(--disp)" font-size="12.5" font-weight="800" fill="var(--ink)">Role 1: Main AI NHI / Agents</text>
+        <text x="782" y="97" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)" id="r1-line1">Claude, Gemini, Grok, Codex</text>
+        <text x="782" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--accent-ink)" id="r1-line2">MCP / TLS :9077 + Ed25519 PoP</text>
 
         <rect x="770" y="148" width="240" height="74" rx="10" fill="var(--panel)" stroke="var(--teal)" stroke-width="1.3"/>
-        <text x="782" y="169" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 2: Backend / Curator LLM</text>
-        <text x="782" y="187" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r2-line1">OpenRouter / OpenAI-Compatible API</text>
-        <text x="782" y="204" font-family="var(--mono)" font-size="10" fill="var(--teal-ink)" id="r2-line2">Outbound HTTPS :443 (allowlisted)</text>
+        <text x="782" y="169" font-family="var(--disp)" font-size="12.5" font-weight="800" fill="var(--ink)">Role 2: Backend / Curator LLM</text>
+        <text x="782" y="187" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)" id="r2-line1">OpenRouter / OpenAI-Compat API</text>
+        <text x="782" y="204" font-family="var(--mono)" font-size="9.5" fill="var(--teal-ink)" id="r2-line2">Outbound HTTPS :443 allowlist</text>
 
         <rect x="770" y="238" width="240" height="84" rx="10" fill="var(--panel)" stroke="var(--vital)" stroke-width="1.3"/>
-        <text x="782" y="259" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 3: Embedding Engine</text>
-        <text x="782" y="277" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r3-line1">Cloud /v1/embeddings or Local CPU</text>
-        <text x="782" y="294" font-family="var(--mono)" font-size="10" fill="var(--vital-ink)" id="r3-line2">0 GPU in ai-memory &middot; /data/cache</text>
-        <text x="782" y="310" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)" id="r3-line3">Egress: Allowlisted HTTPS :443 only</text>
+        <text x="782" y="259" font-family="var(--disp)" font-size="12.5" font-weight="800" fill="var(--ink)">Role 3: Embedding Engine</text>
+        <text x="782" y="277" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)" id="r3-line1">Cloud /v1/embeddings or CPU</text>
+        <text x="782" y="294" font-family="var(--mono)" font-size="9.5" fill="var(--vital-ink)" id="r3-line2">0 GPU in ai-memory &middot; /data/cache</text>
+        <text x="782" y="310" font-family="var(--mono)" font-size="9" fill="var(--ink-soft)" id="r3-line3">Egress: Allowlisted HTTPS :443</text>
       </svg>
 
       <div class="stage-caption">
@@ -467,10 +467,10 @@ table.spec td{color:var(--ink-mid)}
       <svg class="arch" viewBox="0 0 1040 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Autonomous AI cyber-attack defense layers diagram">
         <!-- Attacker node -->
         <rect x="16" y="68" width="150" height="104" rx="12" fill="var(--dg-bad-soft)" stroke="var(--critical)" stroke-width="1.6"/>
-        <text x="30" y="94" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--critical)">AI NHI ATTACKER</text>
-        <text x="30" y="114" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)" id="atk-name">Shell / RCE Pivot</text>
-        <text x="30" y="134" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)" id="atk-cmd">execve("/bin/sh")</text>
-        <text x="30" y="152" font-family="var(--mono)" font-size="9.5" fill="var(--critical)" font-weight="700">Machine-Speed Probe</text>
+        <text x="28" y="94" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--critical)">AI NHI ATTACKER</text>
+        <text x="28" y="114" font-family="var(--disp)" font-size="11.5" font-weight="800" fill="var(--ink)" id="atk-name">Shell / RCE Pivot</text>
+        <text x="28" y="134" font-family="var(--mono)" font-size="9" fill="var(--ink-mid)" id="atk-cmd">execve("/bin/sh")</text>
+        <text x="28" y="152" font-family="var(--mono)" font-size="9" fill="var(--critical)" font-weight="700">Machine-Speed Probe</text>
 
         <!-- 5 Defense Layers -->
         <g id="shield-1">
@@ -891,50 +891,50 @@ table.spec td{color:var(--ink-mid)}
 
   var topos = {
     t1: {
-      z3: '3. EXTERNAL CLOUD AI PLANE (T1)',
-      r1a: 'Claude, Gemini, Grok, Codex, OpenClaw',
-      r1b: 'Inbound MCP / TLS :9077 + Ed25519 PoP',
-      r2a: 'OpenRouter / OpenAI-Compatible API',
-      r2b: 'Outbound HTTPS :443 (allowlisted)',
-      r3a: 'Cloud /v1/embeddings or Local CPU',
+      z3: '3. EXTERNAL CLOUD AI (T1)',
+      r1a: 'Claude, Gemini, Grok, Codex',
+      r1b: 'MCP / TLS :9077 + Ed25519 PoP',
+      r2a: 'OpenRouter / OpenAI-Compat API',
+      r2b: 'Outbound HTTPS :443 allowlist',
+      r3a: 'Cloud /v1/embeddings or CPU',
       r3b: '0 GPU in ai-memory · /data/cache',
-      r3c: 'Egress: Allowlisted HTTPS :443 only',
+      r3c: 'Egress: Allowlisted HTTPS :443',
       desc: '<b>T1 (All-External Cloud):</b> Zero local GPUs required. Agents connect over TLS :9077 while optional curator reflection and remote embeddings route to OpenRouter or cloud OpenAI-compatible gateways over allowlisted :443 egress.',
       badge: 'EGRESS: ALLOWLISTED :443'
     },
     t2: {
       z3: '3. HYBRID AI PLANE (T2)',
-      r1a: 'Cloud / SaaS Agents (Claude, Gemini, Grok)',
-      r1b: 'Inbound MCP / TLS :9077 + Ed25519 PoP',
+      r1a: 'Cloud Agents (Claude, Gemini)',
+      r1b: 'MCP / TLS :9077 + Ed25519 PoP',
       r2a: 'OpenRouter / Cloud Backend LLM',
-      r2b: 'Outbound HTTPS :443 (allowlisted)',
-      r3a: 'Built-In Offline CPU Embeddings',
-      r3b: '0 GPU · 0 Embedding Data Egress',
-      r3c: 'Weights cached on persistent /data/cache',
+      r2b: 'Outbound HTTPS :443 allowlist',
+      r3a: 'Built-In Offline CPU Embedder',
+      r3b: '0 GPU · 0 Embedding Egress',
+      r3c: 'Cached on persistent /data/cache',
       desc: '<b>T2 (Hybrid Privacy-First):</b> All vector embeddings execute locally on CPU inside ai-memory (zero embedding text leaves your host/VPC), while main agents and optional backend reflection use OpenRouter or cloud LLM APIs.',
       badge: 'EMBEDDINGS: 100% LOCAL CPU'
     },
     t3: {
-      z3: '3. INTERNAL DATACENTER AI PLANE (T3)',
-      r1a: 'On-Prem AI NHI Cluster (vLLM / NIM / TRT)',
-      r1b: 'Internal mTLS :9077 (Zero Internet)',
-      r2a: 'Internal Native LLM API (vLLM / Ollama)',
-      r2b: 'Internal VPC / Datacenter mTLS Only',
-      r3a: 'Internal Embedding API or Local CPU',
-      r3b: '0 GPU on ai-memory · Air-Gap Ready',
-      r3c: 'Egress: Strict Internal CIDR + PG :5432',
+      z3: '3. INTERNAL DATACENTER (T3)',
+      r1a: 'On-Prem AI NHI (vLLM/NIM/TRT)',
+      r1b: 'Internal mTLS :9077 (0 Net)',
+      r2a: 'Internal Native LLM (vLLM)',
+      r2b: 'Internal Datacenter mTLS Only',
+      r3a: 'Internal Embed API or CPU',
+      r3b: '0 GPU on ai-memory · Air-Gap',
+      r3c: 'Egress: Internal CIDR + :5432',
       desc: '<b>T3 (Air-Gapped Internal Datacenter):</b> Zero public internet routes. Organization-internal GPU clusters expose OpenAI-compatible APIs over internal mTLS to 0-GPU ai-memory nodes confined by strict AppArmor/SELinux/NetworkPolicy egress rules.',
       badge: 'AIR-GAPPED: 0 INTERNET EGRESS'
     },
     t4: {
-      z3: '3. SAME-RACK AGI / ASI PLANE (T4)',
-      r1a: 'Co-Located Rack-Local AGI / ASI Cluster',
-      r1b: 'v1.2 L0: 8.5us UDS / 0.51us memfd SPSC',
-      r2a: 'Same-Rack Native Inference & Curators',
-      r2b: 'v1.2 Enclave (SEV-SNP / TDX + KBS)',
-      r3a: 'v1.3 Tier-C 20M-60M In-RAM HNSW',
-      r3b: '64 GB - 1 TB Bare-Metal MaaS (NUMA)',
-      r3c: 'Async Drain -> PG 19 + Ring 3 Witnesses',
+      z3: '3. SAME-RACK AGI / ASI (T4)',
+      r1a: 'Rack-Local AGI / ASI Cluster',
+      r1b: 'v1.2 L0: 8.5us UDS / 0.51us',
+      r2a: 'Same-Rack Native Curators',
+      r2b: 'v1.2 Enclave (SEV-SNP / TDX)',
+      r3a: 'v1.3 20M-60M In-RAM HNSW',
+      r3b: '64 GB-1 TB Bare-Metal MaaS',
+      r3c: 'Async Drain -> PG 19 + Witness',
       desc: '<b>T4 (Direct Same-Server / Same-Rack Co-Location):</b> The bare-metal Ansible MaaS pathway directly into v1.2.0 L0 micro-DB (0.51-8.5us) and v1.3.0 1 TB in-RAM HNSW (200us-2ms) alongside rack-local AGI/ASI.',
       badge: 'SPEED-OF-LIGHT TRAJECTORY'
     }
@@ -968,32 +968,32 @@ table.spec td{color:var(--ink-mid)}
       badge: 'VERDICT: SANDBOX + KERNEL DENIED'
     },
     keys: {
-      name: 'Cross-Domain Key Theft',
-      cmd: 'open("/keys/operator.key")',
+      name: 'Key Theft Pivot',
+      cmd: 'open("/keys/op.key")',
       x: 534,
       stats: ['ARMED', 'RO LEAF ONLY', 'STOPPED HERE', 'v1.2.0 LOCK', 'ACTIVE'],
       desc: '<b>Blocked at Shield 2 + Shield 3:</b> Operator/CA private keys are never mounted into runtime pods, and SELinux/AppArmor strictly wall off <code>ai_memory_t</code> from <code>postgresql_db_t</code> and <code>postgresql_t</code> from <code>ai_memory_key_t</code> (verified by real kernel audit logs).',
       badge: 'VERDICT: AVC / APPARMOR DENIED'
     },
     tmp: {
-      name: '/tmp & /dev/shm Staging',
-      cmd: 'write("/dev/shm/payload")',
+      name: '/tmp & /dev/shm',
+      cmd: 'write("/dev/shm/x")',
       x: 534,
       stats: ['ARMED', 'RO + 0 TMPFS', 'STOPPED HERE', 'v1.2.0 LOCK', 'ACTIVE'],
       desc: '<b>Blocked at Shield 2 + Shield 3:</b> Zero <code>/tmp</code> or <code>tmpfs</code> mounts exist in either profile (PG 19 pins <code>dynamic_shared_memory_type=mmap</code>), and AppArmor/SELinux kernel rules hard-block every write to <code>/tmp</code> and <code>/dev/shm</code>.',
       badge: 'VERDICT: ZERO /tmp + KERNEL DENIED'
     },
     supply: {
-      name: 'Unsigned / Shell Downgrade',
-      cmd: 'pull(":latest-bookworm")',
+      name: 'Image Downgrade',
+      cmd: 'pull(":bookworm")',
       x: 210,
       stats: ['STOPPED HERE', 'ARMED', 'ARMED', 'v1.2.0 LOCK', 'ACTIVE'],
       desc: '<b>Blocked at Shield 1:</b> Compose &amp; Helm pin immutable <code>@sha256:</code> digests, merged multi-arch OCI index digests carry OIDC Sigstore provenance + SPDX SBOM, and Distroless-only production cutover eliminates signed shell downgrade targets.',
       badge: 'VERDICT: ADMISSION REFUSED'
     },
     poison: {
-      name: 'Viral Memory Poisoning',
-      cmd: 'inject(forged_rule_chain)',
+      name: 'Memory Poisoning',
+      cmd: 'inject(forged_rule)',
       x: 874,
       stats: ['PASSED', 'PASSED', 'PASSED', 'ENCLAVE OK', 'STOPPED HERE'],
       desc: '<b>Blocked at Shield 5 (ai-memory Immune System):</b> Even from an authorized agent session, <code>asi-hard</code> (32/32), Batman Form 7 signed rules, PQC attestation, <code>AuthorityOrigin</code> sticky taint, <code>SwarmGuard</code>, and signed fleet <code>rewind_intents</code> + <code>Engage</code> kill-switch quarantine poisoned subtrees in milliseconds.',
