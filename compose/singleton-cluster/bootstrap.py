@@ -239,6 +239,7 @@ def bootstrap_stack(
 ) -> dict[str, object]:
     """Bootstrap directories, isolated CA, RO runtime certs, and 0600 .env."""
     assert_not_tmpfs_path(base_dir)
+    base_dir = base_dir.resolve()
     base_dir.mkdir(parents=True, exist_ok=True)
 
     data_dir = base_dir / "data"

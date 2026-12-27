@@ -273,6 +273,18 @@ class TestBootstrapAndMigrateHelpers(unittest.TestCase):
         with self.assertRaises(ValueError):
             BOOTSTRAP_MOD.bootstrap_stack(Path("/tmp/should-be-refused"), skip_tls=True)
 
+    def test_bootstrap_supports_relative_dir_with_openssl(self) -> None:
+        rel_target = Path(".local-runs") / "unit-test-scratch" / self._testMethodName / "rel-run"
+        prev_cwd = Path.cwd()
+        os.chdir(REPO_ROOT)
+        try:
+            summary = BOOTSTRAP_MOD.bootstrap_stack(rel_target, hostname="localhost", port=9077, skip_tls=False)
+            self.assertTrue((REPO_ROOT / rel_target / "operator-ca" / "ca.key").exists())
+            self.assertTrue((REPO_ROOT / rel_target / "runtime-certs" / "server.crt").exists())
+            self.assertTrue(summary["env_created"])
+        finally:
+            os.chdir(prev_cwd)
+
     def test_bootstrap_creates_0700_ca_0600_env_and_2770_data(self) -> None:
         target = self.work_dir / "singleton-run"
         shutil.copy2(REPO_ROOT / "compose" / "singleton-cluster" / ".env.example", self.work_dir / ".env.example")
