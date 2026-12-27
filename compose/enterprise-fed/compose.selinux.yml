@@ -13,7 +13,6 @@
 services:
   ai-memory-pg19:
     security_opt:
-      - no-new-privileges:true
       - label=type:ai_memory_pg19_container.process
     volumes:
       - "${PG19_DATA_DIR:-./pgdata}:/var/lib/postgresql/data:Z"
@@ -22,7 +21,6 @@ services:
 
   ai-memory:
     security_opt:
-      - no-new-privileges:true
       - label=type:ai_memory_container.process
     volumes:
       - "${AI_MEMORY_DATA_DIR:-./data}:/data:z"
@@ -30,7 +28,6 @@ services:
 
   curator:
     security_opt:
-      - no-new-privileges:true
       - label=type:ai_memory_container.process
     volumes:
       - "${AI_MEMORY_DATA_DIR:-./data}:/data:z"

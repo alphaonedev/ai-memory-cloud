@@ -320,6 +320,25 @@ def gate_3_compose_and_functional(repo_root: Path) -> GateResult:
     evidence.append(
         "enterprise-fed: PG19 mmap + TLSv1.3 + internal DB net + asi-hard + mTLS + RO runtime certs."
     )
+
+    # Lock Compose v2 overlay merge invariant: overlays append security_opt lists and must
+    # not duplicate items already declared in base compose.yml (uniqueItems schema rule).
+    for stack, base_doc in (("singleton-cluster", sc_doc), ("enterprise-fed", ef_doc)):
+        base_svcs = base_doc.get("services") or {}
+        for overlay_name in ("compose.apparmor.yml", "compose.selinux.yml"):
+            overlay_path = repo_root / "compose" / stack / overlay_name
+            if not overlay_path.exists():
+                continue
+            overlay_doc = load_yaml_file(overlay_path) or {}
+            for svc_name, ov_cfg in (overlay_doc.get("services") or {}).items():
+                base_opts = set((base_svcs.get(svc_name) or {}).get("security_opt") or [])
+                ov_opts = ov_cfg.get("security_opt") or []
+                dups = sorted(base_opts.intersection(ov_opts))
+                if dups:
+                    findings.append(
+                        f"compose/{stack}/{overlay_name}/{svc_name}: duplicates base security_opt {dups}."
+                    )
+
     return GateResult(3, "Compose & Global Config Types", not findings, findings, evidence)
 
 

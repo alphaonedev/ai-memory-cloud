@@ -9,15 +9,12 @@
 services:
   ai-memory-pg19:
     security_opt:
-      - no-new-privileges:true
       - apparmor=docker-ai-memory-pg19
 
   ai-memory:
     security_opt:
-      - no-new-privileges:true
       - apparmor=docker-ai-memory
 
   curator:
     security_opt:
-      - no-new-privileges:true
       - apparmor=docker-ai-memory
