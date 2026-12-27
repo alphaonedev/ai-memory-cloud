@@ -1,0 +1,23 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS AppArmor Enforcing overlay for compose/enterprise-fed.
+# Prerequisite: load both profiles before boot:
+#   sudo apparmor_parser -r -W ../../security-policies/apparmor/docker-ai-memory
+#   sudo apparmor_parser -r -W ../../security-policies/apparmor/docker-ai-memory-pg19
+
+services:
+  ai-memory-pg19:
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=docker-ai-memory-pg19
+
+  ai-memory:
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=docker-ai-memory
+
+  curator:
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=docker-ai-memory

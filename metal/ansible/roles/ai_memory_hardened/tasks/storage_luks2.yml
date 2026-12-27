@@ -1,0 +1,131 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Persistent LUKS2 NVMe layout and OpenShift/Distroless 65532:0 (2770) directory structure.
+# Zero /tmp or tmpfs: data, cache, home, scratch, and PG run directories all live on disk.
+
+- name: Ensure ai-memory numeric service user (65532:0) exists
+  ansible.builtin.user:
+    name: "{{ ai_memory_user }}"
+    uid: "{{ ai_memory_uid }}"
+    group: root
+    home: "{{ ai_memory_data_dir }}/home"
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+
+- name: Ensure isolated operator CA directory exists (0700 root-only, never exposed to runtime)
+  ansible.builtin.file:
+    path: "{{ ai_memory_operator_ca_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Configure optional LUKS2 encrypted NVMe volume for persistent data
+  when: (ai_memory_luks_device | string | length) > 0
+  block:
+    - name: Install cryptsetup for LUKS2 volume management
+      ansible.builtin.package:
+        name: cryptsetup
+        state: present
+
+    - name: Verify LUKS2 keyfile was staged in operator-only 0700 directory
+      ansible.builtin.stat:
+        path: "{{ ai_memory_luks_keyfile }}"
+      register: ai_memory_luks_keyfile_stat
+
+    - name: Fail closed if LUKS2 keyfile is absent
+      ansible.builtin.assert:
+        that:
+          - ai_memory_luks_keyfile_stat.stat.exists
+          - ai_memory_luks_keyfile_stat.stat.mode == '0600'
+        fail_msg: >-
+          Fail-closed: LUKS2 device configured but {{ ai_memory_luks_keyfile }} is missing
+          or does not have mode 0600.
+
+    - name: Check whether LUKS2 header already exists on device
+      ansible.builtin.command:
+        argv:
+          - cryptsetup
+          - isLuks
+          - "{{ ai_memory_luks_device }}"
+      register: ai_memory_luks_check
+      changed_when: false
+      failed_when: false
+
+    - name: Format NVMe device with LUKS2 (Argon2id + AES-XTS-Plain64 512-bit)
+      ansible.builtin.command:
+        argv:
+          - cryptsetup
+          - luksFormat
+          - --type
+          - luks2
+          - --cipher
+          - aes-xts-plain64
+          - --key-size
+          - "512"
+          - --pbkdf
+          - argon2id
+          - --batch-mode
+          - --key-file
+          - "{{ ai_memory_luks_keyfile }}"
+          - "{{ ai_memory_luks_device }}"
+      when: ai_memory_luks_check.rc != 0
+      changed_when: true
+
+    - name: Open LUKS2 device mapper
+      ansible.builtin.command:
+        argv:
+          - cryptsetup
+          - open
+          - --type
+          - luks2
+          - --key-file
+          - "{{ ai_memory_luks_keyfile }}"
+          - "{{ ai_memory_luks_device }}"
+          - "{{ ai_memory_luks_mapper_name }}"
+      args:
+        creates: "/dev/mapper/{{ ai_memory_luks_mapper_name }}"
+
+    - name: Ensure ext4 filesystem exists on LUKS2 mapper
+      ansible.builtin.command:
+        argv:
+          - mkfs.ext4
+          - -F
+          - -L
+          - ai_memory_data
+          - "/dev/mapper/{{ ai_memory_luks_mapper_name }}"
+      register: ai_memory_mkfs_check
+      when: ai_memory_luks_check.rc != 0
+      changed_when: true
+
+    - name: Mount LUKS2 persistent volume at ai_memory_data_dir (noexec,nosuid,nodev)
+      ansible.posix.mount:
+        path: "{{ ai_memory_data_dir }}"
+        src: "/dev/mapper/{{ ai_memory_luks_mapper_name }}"
+        fstype: ext4
+        opts: defaults,noatime,nodev,nosuid,noexec
+        state: mounted
+
+- name: Create disk-backed ai-memory directories (65532:0, 2770 setgid)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ai_memory_uid }}"
+    group: "{{ ai_memory_gid }}"
+    mode: "2770"
+  loop:
+    - "{{ ai_memory_data_dir }}"
+    - "{{ ai_memory_data_dir }}/cache"
+    - "{{ ai_memory_data_dir }}/home"
+    - "{{ ai_memory_data_dir }}/scratch"
+
+- name: Create RO-only runtime leaf cert directory (root:0, 0750)
+  ansible.builtin.file:
+    path: "{{ ai_memory_runtime_certs_dir }}"
+    state: directory
+    owner: root
+    group: "{{ ai_memory_gid }}"
+    mode: "0750"

@@ -1,0 +1,54 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# SELinux policy interfaces for ai_memory domain (RHEL 9 / Rocky 9 LTS & Fedora).
+
+## <summary>SELinux policy interface for the ai-memory service.</summary>
+
+########################################
+## <summary>
+##      Execute ai-memory in the ai_memory_t domain.
+## </summary>
+## <param name="domain">
+##      <summary>Domain allowed to transition.</summary>
+## </param>
+interface(`ai_memory_domtrans',`
+    gen_require(`
+        type ai_memory_t, ai_memory_exec_t;
+    ')
+
+    corecmd_search_bin($1)
+    domtrans_pattern($1, ai_memory_exec_t, ai_memory_t)
+')
+
+########################################
+## <summary>
+##      Allow a trusted operator tool to read RO ai-memory runtime certs.
+## </summary>
+## <param name="domain">
+##      <summary>Domain allowed read-only access to runtime certs.</summary>
+## </param>
+interface(`ai_memory_read_runtime_keys',`
+    gen_require(`
+        type ai_memory_key_t;
+    ')
+
+    allow $1 ai_memory_key_t:dir { open read search getattr };
+    allow $1 ai_memory_key_t:file { open read getattr };
+')
+
+########################################
+## <summary>
+##      Allow backup tooling to read ai-memory data files.
+## </summary>
+## <param name="domain">
+##      <summary>Domain allowed read access to ai_memory_data_t.</summary>
+## </param>
+interface(`ai_memory_read_data',`
+    gen_require(`
+        type ai_memory_data_t;
+    ')
+
+    allow $1 ai_memory_data_t:dir { open read search getattr };
+    allow $1 ai_memory_data_t:file { open read getattr };
+')

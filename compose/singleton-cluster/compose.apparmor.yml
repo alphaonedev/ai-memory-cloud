@@ -1,0 +1,17 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS AppArmor Enforcing overlay for compose/singleton-cluster.
+# Prerequisite: load ../../security-policies/apparmor/docker-ai-memory via
+# `sudo apparmor_parser -r -W security-policies/apparmor/docker-ai-memory`.
+
+services:
+  ai-memory:
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=docker-ai-memory
+
+  curator:
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=docker-ai-memory

@@ -1,0 +1,25 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Local scratch and runtime state (disk-backed, never /tmp)
+.local-runs/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Operator secrets, generated TLS material, and local env files (never commit)
+.env
+compose/*/.env
+compose/*/data/
+compose/*/pgdata/
+compose/*/pg-run/
+compose/*/operator-ca/
+compose/*/runtime-certs/
+compose/*/pg-runtime-certs/
+*.key
+*.pem
+*.crt
+*.srl
+*.p12
+*.jks

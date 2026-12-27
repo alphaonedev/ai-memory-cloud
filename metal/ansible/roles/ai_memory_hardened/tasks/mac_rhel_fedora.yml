@@ -1,0 +1,151 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# RHEL 9 / Rocky 9 LTS & Fedora MAC & Firewall confinement:
+# - SELinux Enforcing + auditd
+# - ai_memory.te/.fc/.if + postgresql_age_local.te + Podman udica .cil modules
+# - lib_t context lock on age.so & vector.so (Audit Lock #7)
+# - firewalld drop zone with minimal ingress/egress rich rules
+
+- name: Install SELinux policy build tools, auditd, and firewalld
+  ansible.builtin.dnf:
+    name:
+      - policycoreutils-python-utils
+      - selinux-policy-devel
+      - audit
+      - firewalld
+    state: present
+
+- name: Enforce SELinux targeted policy (setenforce 1 + persistent config)
+  ansible.builtin.copy:
+    dest: /etc/selinux/config
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Copyright 2026 AlphaOne LLC
+      # SPDX-License-Identifier: Apache-2.0
+      SELINUX=enforcing
+      SELINUXTYPE=targeted
+
+- name: Verify or switch live kernel SELinux mode to Enforcing
+  ansible.builtin.command:
+    argv:
+      - setenforce
+      - "1"
+  changed_when: true
+
+- name: Enable auditd and firewalld services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - auditd
+    - firewalld
+
+- name: Stage SELinux policy sources on disk-backed directory (zero /tmp)
+  ansible.builtin.file:
+    path: /var/lib/ai-memory-selinux-build
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Copy ai_memory and postgresql_age_local SELinux policy files
+  ansible.builtin.copy:
+    src: "{{ ai_memory_policies_src_dir }}/selinux/{{ item }}"
+    dest: "/var/lib/ai-memory-selinux-build/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - ai_memory.te
+    - ai_memory.fc
+    - ai_memory.if
+    - postgresql_age_local.te
+    - udica/ai_memory_container.cil
+    - udica/ai_memory_pg19_container.cil
+
+- name: Compile SELinux policy modules from source
+  ansible.builtin.command:
+    argv:
+      - make
+      - -f
+      - /usr/share/selinux/devel/Makefile
+      - "{{ item }}"
+    chdir: /var/lib/ai-memory-selinux-build
+  loop:
+    - ai_memory.pp
+    - postgresql_age_local.pp
+  changed_when: true
+
+- name: Install compiled SELinux .pp and Podman udica .cil modules
+  ansible.builtin.command:
+    argv:
+      - semodule
+      - -i
+      - "/var/lib/ai-memory-selinux-build/{{ item }}"
+  loop:
+    - ai_memory.pp
+    - postgresql_age_local.pp
+    - ai_memory_container.cil
+    - ai_memory_pg19_container.cil
+  changed_when: true
+
+- name: Label ai-memory TCP port {{ ai_memory_http_port }} as ai_memory_port_t
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - port
+      - -a
+      - -t
+      - ai_memory_port_t
+      - -p
+      - tcp
+      - "{{ ai_memory_http_port | string }}"
+  register: ai_memory_semanage_port
+  failed_when:
+    - ai_memory_semanage_port.rc != 0
+    - "'already defined' not in ai_memory_semanage_port.stderr"
+  changed_when: ai_memory_semanage_port.rc == 0
+
+- name: Lock lib_t SELinux context on Apache AGE 1.7 (age.so) and pgvector 1.0 (vector.so)
+  ansible.builtin.command:
+    argv:
+      - semanage
+      - fcontext
+      - -a
+      - -t
+      - lib_t
+      - "{{ ai_memory_pg_lib_dir }}/{{ item }}"
+  loop:
+    - age\.so
+    - vector\.so
+  register: ai_memory_lib_fcontext
+  failed_when:
+    - ai_memory_lib_fcontext.rc != 0
+    - "'already defined' not in ai_memory_lib_fcontext.stderr"
+  changed_when: ai_memory_lib_fcontext.rc == 0
+
+- name: Restore SELinux file contexts across ai-memory and PostgreSQL paths
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -RF
+      - "{{ item }}"
+  loop:
+    - "{{ ai_memory_data_dir }}"
+    - "{{ ai_memory_runtime_certs_dir }}"
+    - "{{ ai_memory_operator_ca_dir }}"
+  changed_when: true
+
+- name: Configure firewalld strict zone allowing ai-memory HTTPS port
+  ansible.builtin.command:
+    argv:
+      - firewall-cmd
+      - --permanent
+      - --add-port={{ ai_memory_http_port }}/tcp
+  notify: Reload firewalld
+  changed_when: true

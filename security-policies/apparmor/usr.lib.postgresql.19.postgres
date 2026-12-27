@@ -1,0 +1,64 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS AppArmor Enforcing profile for PostgreSQL 19 + Apache AGE 1.7 + pgvector 1.0.
+# Audit Lock #1 & #7: dynamic_shared_memory_type=mmap (zero /dev/shm), disk-backed sockets,
+# age.so/vector.so shared libs, hostssl TLS certs, strict isolation from ai-memory keys/data.
+
+abi <abi/4.0>,
+
+include <tunables/global>
+
+profile postgresql-19 /usr/lib/postgresql/19/bin/postgres flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  deny capability,
+
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  network unix dgram,
+  deny network raw,
+  deny network packet,
+
+  # PostgreSQL 19 binary & Apache AGE 1.7 / pgvector 1.0 extension shared libraries
+  /usr/lib/postgresql/19/bin/postgres mr,
+  /usr/lib/postgresql/19/lib/*.so mr,
+  /usr/lib/postgresql/19/lib/age.so mr,
+  /usr/lib/postgresql/19/lib/vector.so mr,
+  /usr/share/postgresql/19/** r,
+
+  # CPU & memory topology inspection
+  /proc/cpuinfo r,
+  /proc/meminfo r,
+  /proc/stat r,
+  @{PROC}/@{pid}/oom_score_adj r,
+  /sys/devices/system/cpu/** r,
+
+  # Config & RO hostssl TLS certificates
+  /etc/postgresql/19/** r,
+  /etc/postgresql/19/tls/** r,
+  deny /etc/postgresql/19/tls/** w,
+
+  # Persistent PGDATA, mmap dynamic shared memory (pg_dynshmem), and disk-backed sockets
+  /var/lib/postgresql/19/main/ r,
+  /var/lib/postgresql/19/main/** rwkm,
+  /var/lib/postgresql/19/main/pg_dynshmem/** rwkm,
+  /var/lib/postgresql/19/run/ r,
+  /var/lib/postgresql/19/run/** rwk,
+  /var/log/postgresql/** rw,
+
+  # Explicit kernel-enforced denials (zero /tmp, zero /dev/shm, cross-domain isolation)
+  deny /tmp/** rwkmlx,
+  deny /var/tmp/** rwkmlx,
+  deny /dev/shm/** rwkmlx,
+  deny /etc/ai-memory/** rwkml,
+  deny /var/lib/ai-memory/** rwkml,
+  deny /bin/sh rx,
+  deny /bin/bash rx,
+  deny /usr/bin/sh rx,
+  deny /usr/bin/bash rx,
+  deny /usr/bin/dash rx,
+}

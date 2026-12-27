@@ -1,0 +1,14 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Unified Dual-OS bare-metal MaaS & Cloud Linux VM hardening playbook.
+# Supports Ubuntu 24.04 LTS (AppArmor Enforcing + UFW) and
+# RHEL 9 / Rocky 9 LTS & Fedora (SELinux Enforcing + firewalld + auditd).
+
+- name: Harden Linux hosts and deploy ai-memory (MaaS & Cloud VM)
+  hosts: ai_memory_fleet
+  become: true
+  gather_facts: true
+  roles:
+    - role: ai_memory_hardened

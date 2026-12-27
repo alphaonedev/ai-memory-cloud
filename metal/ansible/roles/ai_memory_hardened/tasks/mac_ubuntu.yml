@@ -1,0 +1,107 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS MAC & Firewall confinement:
+# - AppArmor Enforcing profiles (usr.local.bin.ai-memory, usr.lib.postgresql.19.postgres,
+#   docker-ai-memory, docker-ai-memory-pg19)
+# - UFW default-deny inbound & outbound with topology-governed egress allowlist
+
+- name: Install AppArmor utilities and UFW on Ubuntu 24.04 LTS
+  ansible.builtin.apt:
+    name:
+      - apparmor
+      - apparmor-utils
+      - ufw
+      - auditd
+    state: present
+    update_cache: true
+
+- name: Enable AppArmor and auditd services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - apparmor
+    - auditd
+
+- name: Install ai-memory and PostgreSQL 19 AppArmor profiles
+  ansible.builtin.copy:
+    src: "{{ ai_memory_policies_src_dir }}/apparmor/{{ item }}"
+    dest: "/etc/apparmor.d/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - usr.local.bin.ai-memory
+    - usr.lib.postgresql.19.postgres
+    - docker-ai-memory
+    - docker-ai-memory-pg19
+  notify: Reload apparmor
+
+- name: Parse and load AppArmor profiles in enforcing mode
+  ansible.builtin.command:
+    argv:
+      - apparmor_parser
+      - -r
+      - -W
+      - "/etc/apparmor.d/{{ item }}"
+  loop:
+    - usr.local.bin.ai-memory
+    - usr.lib.postgresql.19.postgres
+    - docker-ai-memory
+    - docker-ai-memory-pg19
+  changed_when: true
+
+- name: Configure UFW default-deny inbound and outbound posture
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [ufw, default, deny, incoming]
+    - [ufw, default, deny, outgoing]
+    - [ufw, allow, in, proto, tcp, to, any, port, "{{ ai_memory_http_port | string }}"]
+    - [ufw, allow, out, proto, udp, to, any, port, "53"]
+    - [ufw, allow, out, proto, tcp, to, any, port, "53"]
+  changed_when: true
+
+- name: Allow SSH strictly from operator management CIDRs
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - allow
+      - in
+      - from
+      - "{{ item }}"
+      - to
+      - any
+      - port
+      - "{{ ai_memory_ssh_port | string }}"
+      - proto
+      - tcp
+  loop: "{{ ai_memory_ssh_allowed_cidrs }}"
+  changed_when: true
+
+- name: Allow outbound HTTPS strictly to operator-approved CIDRs or external gateway
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - allow
+      - out
+      - proto
+      - tcp
+      - to
+      - "{{ item }}"
+      - port
+      - "443"
+  loop: "{{ ai_memory_allowed_egress_cidrs }}"
+  when: (ai_memory_allowed_egress_cidrs | length) > 0
+  changed_when: true
+
+- name: Enable UFW firewall
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - --force
+      - enable
+  changed_when: true

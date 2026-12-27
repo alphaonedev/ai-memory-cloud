@@ -1,0 +1,40 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Minimal additive SELinux policy for upstream postgresql_t running
+# PostgreSQL 19 + Apache AGE 1.7 (age.so) + pgvector 1.0 (vector.so).
+# Audit Lock #1 & #7:
+# - lib_t load/map/execute on age.so & vector.so
+# - hostssl TLS certs read-only (cert_t)
+# - dynamic_shared_memory_type=mmap inside postgresql_db_t (zero /dev/shm tmpfs_t)
+
+policy_module(postgresql_age_local, 1.0.4)
+
+require {
+    type postgresql_t;
+    type postgresql_db_t;
+    type postgresql_var_run_t;
+    type lib_t;
+    type cert_t;
+    type tmp_t;
+    type tmpfs_t;
+    class file { open read write create unlink getattr setattr lock map execute };
+    class dir { open read write search getattr add_name remove_name };
+    class sock_file { create unlink getattr setattr write };
+}
+
+# Load and map Apache AGE 1.7 (age.so) and pgvector 1.0 (vector.so) labeled lib_t
+allow postgresql_t lib_t:file { open read getattr map execute };
+
+# Read-only hostssl TLS server leaf cert + CA cert
+allow postgresql_t cert_t:dir { open read search getattr };
+allow postgresql_t cert_t:file { open read getattr };
+
+# Disk-backed dynamic_shared_memory_type=mmap (pg_dynshmem) & unix_socket_directories
+allow postgresql_t postgresql_db_t:file { create open read write unlink getattr setattr lock map };
+allow postgresql_t postgresql_var_run_t:dir { open read write search getattr add_name remove_name };
+allow postgresql_t postgresql_var_run_t:sock_file { create unlink getattr setattr write };
+
+# Zero /tmp and zero /dev/shm (tmpfs_t) enforcement
+neverallow postgresql_t tmp_t:file { create write };
+neverallow postgresql_t tmpfs_t:file { create write };

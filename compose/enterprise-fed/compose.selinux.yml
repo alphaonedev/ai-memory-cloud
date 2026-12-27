@@ -1,0 +1,37 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# RHEL 9 / Rocky 9 LTS & Fedora SELinux Enforcing + Podman sVirt MCS overlay.
+# Prerequisite: install both udica CIL modules before boot:
+#   sudo semodule -i ../../security-policies/selinux/udica/ai_memory_container.cil
+#   sudo semodule -i ../../security-policies/selinux/udica/ai_memory_pg19_container.cil
+#
+# Podman Volume Label Discipline (Audit Lock #7):
+# - :Z (private unshared MCS label) for single-container PG19 data, run, and PG certs
+# - :z (shared MCS label) ONLY for volumes shared between ai-memory and curator
+
+services:
+  ai-memory-pg19:
+    security_opt:
+      - no-new-privileges:true
+      - label=type:ai_memory_pg19_container.process
+    volumes:
+      - "${PG19_DATA_DIR:-./pgdata}:/var/lib/postgresql/data:Z"
+      - "${PG19_RUN_DIR:-./pg-run}:/var/lib/postgresql/run:Z"
+      - "${PG19_RUNTIME_CERTS_DIR:-./pg-runtime-certs}:/etc/postgresql/tls:ro,Z"
+
+  ai-memory:
+    security_opt:
+      - no-new-privileges:true
+      - label=type:ai_memory_container.process
+    volumes:
+      - "${AI_MEMORY_DATA_DIR:-./data}:/data:z"
+      - "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}:/keys/runtime:ro,z"
+
+  curator:
+    security_opt:
+      - no-new-privileges:true
+      - label=type:ai_memory_container.process
+    volumes:
+      - "${AI_MEMORY_DATA_DIR:-./data}:/data:z"
+      - "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}:/keys/runtime:ro,z"

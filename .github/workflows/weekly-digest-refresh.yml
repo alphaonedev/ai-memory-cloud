@@ -1,0 +1,172 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Zero-touch weekly lifecycle workflow (Audit Lock #12):
+# Queries GHCR OCI index digests for ai-memory and ai-memory-pg19, verifies
+# Sigstore OIDC attestations, updates digests/*.env, runs the 7-gate static
+# harness + unit tests, and opens a PR automatically when a new signed digest lands.
+
+name: Weekly Digest & CVE Refresh
+
+on:
+  schedule:
+    # Mondays at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: "Release version tag to query (e.g. 1.0.5)"
+        required: false
+        type: string
+        default: "1.0.5"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh-oci-digests:
+    name: Refresh Signed OCI Digests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: |
+          python3 -m pip install --no-cache-dir pyyaml
+
+      - name: Resolve latest signed GHCR OCI index digests
+        env:
+          TARGET_VERSION: ${{ inputs.target_version || '1.0.5' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import pathlib
+          import subprocess
+          import urllib.error
+          import urllib.request
+
+          version = os.environ["TARGET_VERSION"].lstrip("v")
+
+          def fetch_digest(image: str, tag: str) -> str | None:
+              tok_url = f"https://ghcr.io/token?service=ghcr.io&scope=repository:{image}:pull"
+              try:
+                  with urllib.request.urlopen(tok_url, timeout=15) as resp:
+                      token = json.loads(resp.read())["token"]
+                  req = urllib.request.Request(
+                      f"https://ghcr.io/v2/{image}/manifests/{tag}",
+                      headers={
+                          "Authorization": f"Bearer {token}",
+                          "Accept": ",".join([
+                              "application/vnd.oci.image.index.v1+json",
+                              "application/vnd.docker.distribution.manifest.list.v2+json",
+                              "application/vnd.oci.image.manifest.v1+json",
+                          ]),
+                      },
+                      method="HEAD",
+                  )
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      return resp.headers.get("Docker-Content-Digest")
+              except urllib.error.HTTPError as exc:
+                  print(f"{image}:{tag} not published yet (HTTP {exc.code}).")
+                  return None
+
+          app_digest = fetch_digest("alphaonedev/ai-memory", version)
+          pg19_digest = fetch_digest("alphaonedev/ai-memory-pg19", version)
+          if not app_digest:
+              print(f"No new published tag found for v{version}; keeping current digests/ unchanged.")
+              raise SystemExit(0)
+
+          # Verify Sigstore OIDC provenance before trusting the new digest
+          verify = subprocess.run(
+              [
+                  "gh",
+                  "attestation",
+                  "verify",
+                  f"oci://ghcr.io/alphaonedev/ai-memory@{app_digest}",
+                  "--owner",
+                  "alphaonedev",
+              ],
+              capture_output=True,
+              text=True,
+              check=False,
+          )
+          if verify.returncode != 0:
+              print(f"Fail-closed: attestation verification failed for {app_digest}: {verify.stderr}")
+              raise SystemExit(1)
+
+          pg_status_line = "AI_MEMORY_PG19_STATUS=published" if pg19_digest else "AI_MEMORY_PG19_STATUS=pending-v1.0.5-stage2"
+          pg_digest_val = pg19_digest or "PENDING_V1_0_5_STAGE_2_DIGEST"
+
+          out_path = pathlib.Path(f"digests/v{version}.env")
+          out_path.write_text(
+              "\n".join([
+                  "# Copyright 2026 AlphaOne LLC",
+                  "# SPDX-License-Identifier: Apache-2.0",
+                  f"# Automated weekly verified OCI digest pin for ai-memory v{version}.",
+                  f"AI_MEMORY_VERSION={version}",
+                  f"UPGRADE_TARGET=v{version}",
+                  "REGISTRY_PREFIX=ghcr.io",
+                  "SSL_CERT_FILE=",
+                  "HTTPS_PROXY=",
+                  "NO_PROXY=localhost,127.0.0.1,ai-memory,ai-memory-pg19,curator",
+                  "AI_MEMORY_IMAGE_REPO=alphaonedev/ai-memory",
+                  f"AI_MEMORY_TAG={version}",
+                  f"AI_MEMORY_DIGEST={app_digest}",
+                  "AI_MEMORY_PG19_IMAGE_REPO=alphaonedev/ai-memory-pg19",
+                  f"AI_MEMORY_PG19_TAG={version}",
+                  pg_status_line,
+                  f"AI_MEMORY_PG19_DIGEST={pg_digest_val}",
+                  "FIPS_DISCLOSURE=non-fips-ring-debian12",
+              ]) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Updated {out_path} with verified digest {app_digest}.")
+          EOF
+
+      - name: Re-run 7-gate static harness and unit tests
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 tests/deploy_verify.py --mode static --repo-root .
+
+      - name: Open automated digest refresh PR if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_VERSION: ${{ inputs.target_version || '1.0.5' }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          import subprocess
+
+          status = subprocess.run(["git", "status", "--porcelain", "digests/"], capture_output=True, text=True, check=True)
+          if not status.stdout.strip():
+              print("No digest changes to open PR for.")
+              raise SystemExit(0)
+
+          version = os.environ["TARGET_VERSION"].lstrip("v")
+          branch = f"chore/digest-refresh-v{version}"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+          subprocess.run(["git", "checkout", "-B", branch], check=True)
+          subprocess.run(["git", "add", "digests/"], check=True)
+          subprocess.run(["git", "commit", "-m", f"chore(digests): refresh verified OCI digests for v{version}"], check=True)
+          subprocess.run(["git", "push", "--force-with-lease", "origin", branch], check=True)
+          subprocess.run(
+              [
+                  "gh", "pr", "create",
+                  "--base", "main",
+                  "--head", branch,
+                  "--title", f"chore(digests): refresh verified OCI digests for v{version}",
+                  "--body", "Automated weekly Sigstore-verified OCI digest refresh passing all 7 gates.",
+              ],
+              check=False,
+          )
+          EOF

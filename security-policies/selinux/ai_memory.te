@@ -1,0 +1,75 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# RHEL 9 / Rocky 9 LTS & Fedora SELinux Enforcing Type Enforcement for ai-memory.
+# Audit Lock #7:
+# - ai_memory_t confined separately from upstream postgresql_t / postgresql_db_t
+# - ai_memory_data_t grants map, lock, unlink for SQLite WAL + mmap
+# - ai_memory_key_t is RO-only leaf certs/pubkeys; ai_memory_ca_key_t is isolated from runtime
+# - /proc/cpuinfo readable via kernel_read_system_state
+# - neverallow enforces zero /tmp (tmp_t), zero /dev/shm (tmpfs_t), and cross-domain separation
+
+policy_module(ai_memory, 1.0.4)
+
+require {
+    type postgresql_t;
+    type postgresql_db_t;
+    type postgresql_port_t;
+    type http_port_t;
+    type cert_t;
+    type tmp_t;
+    type tmpfs_t;
+    type bin_t;
+    type shell_exec_t;
+    class tcp_socket { name_bind name_connect create bind listen accept read write getattr setattr getopt setopt shutdown };
+    class file { create open read write append getattr setattr unlink rename lock map execute };
+    class dir { create open read write search getattr setattr add_name remove_name };
+}
+
+# Domain and file/port types
+type ai_memory_t;
+type ai_memory_exec_t;
+init_daemon_domain(ai_memory_t, ai_memory_exec_t)
+
+type ai_memory_data_t;
+files_type(ai_memory_data_t)
+
+type ai_memory_key_t;
+files_type(ai_memory_key_t)
+
+type ai_memory_ca_key_t;
+files_type(ai_memory_ca_key_t)
+
+type ai_memory_port_t;
+corenet_port(ai_memory_port_t)
+
+# Persistent data + SQLite WAL (.db, .db-wal, .db-shm) + embedder cache + disk-backed scratch
+allow ai_memory_t ai_memory_data_t:dir { create open read write search getattr setattr add_name remove_name };
+allow ai_memory_t ai_memory_data_t:file { create open read write append getattr setattr unlink rename lock map };
+
+# RO-only runtime leaf certs and verification public keys (Audit Lock #2)
+allow ai_memory_t ai_memory_key_t:dir { open read search getattr };
+allow ai_memory_t ai_memory_key_t:file { open read getattr };
+
+# System trust store, DNS, and /proc/cpuinfo + /sys/devices/system/cpu
+miscfiles_read_generic_certs(ai_memory_t)
+sysnet_dns_name_resolve(ai_memory_t)
+kernel_read_system_state(ai_memory_t)
+dev_read_sysfs(ai_memory_t)
+dev_read_urand(ai_memory_t)
+
+# Network: bind :9077 (ai_memory_port_t), connect to PG19 (:5432), optional HTTPS (:443)
+allow ai_memory_t self:tcp_socket { create bind listen accept read write getattr setattr getopt setopt shutdown };
+allow ai_memory_t ai_memory_port_t:tcp_socket name_bind;
+allow ai_memory_t postgresql_port_t:tcp_socket name_connect;
+allow ai_memory_t http_port_t:tcp_socket name_connect;
+
+# Strict cross-domain and zero-/tmp invariants (Gate 4 SELinux enforcement proofs)
+neverallow ai_memory_t ai_memory_key_t:file { write append unlink create };
+neverallow ai_memory_t ai_memory_ca_key_t:file { open read write };
+neverallow ai_memory_t postgresql_db_t:file { open read write };
+neverallow ai_memory_t tmp_t:file { create write append };
+neverallow ai_memory_t tmpfs_t:file { create write append };
+neverallow ai_memory_t shell_exec_t:file execute;
+neverallow postgresql_t ai_memory_key_t:file { open read write };
+neverallow postgresql_t ai_memory_data_t:file { open read write };

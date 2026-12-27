@@ -1,0 +1,45 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# CIS Level 1 Linux kernel sysctl + SSH hardening (Dual-OS: Ubuntu 24.04 & RHEL 9/Rocky 9/Fedora).
+
+- name: Deploy CIS L1 kernel sysctl hardening
+  ansible.builtin.template:
+    src: 99-ai-memory-cis.conf.j2
+    dest: /etc/sysctl.d/99-ai-memory-cis.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload sysctl
+
+- name: Harden OpenSSH daemon configuration (CIS L1)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-ai-memory-cis.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      # Copyright 2026 AlphaOne LLC
+      # SPDX-License-Identifier: Apache-2.0
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      PermitEmptyPasswords no
+      X11Forwarding no
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+      MaxAuthTries 3
+      LoginGraceTime 30
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+  notify: Reload sshd
+
+- name: Ensure persistent disk-backed Ansible scratch directory exists (zero /tmp)
+  ansible.builtin.file:
+    path: /var/lib/ansible-tmp
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"

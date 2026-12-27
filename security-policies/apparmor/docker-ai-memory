@@ -1,0 +1,63 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS container AppArmor Enforcing profile for Docker/OCI ai-memory.
+# Attach via compose.apparmor.yml (`apparmor=docker-ai-memory`) or K8s SPO.
+
+abi <abi/4.0>,
+
+include <tunables/global>
+
+profile docker-ai-memory flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/base>
+
+  deny capability,
+
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  deny network raw,
+  deny network packet,
+
+  # Read-only Distroless / OCI rootfs + unified binary path
+  /usr/local/bin/ai-memory mr,
+  /etc/ssl/certs/** r,
+  /etc/resolv.conf r,
+  /etc/hosts r,
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  /usr/share/zoneinfo/** r,
+
+  # CPU / runtime introspection
+  /proc/cpuinfo r,
+  /proc/meminfo r,
+  /proc/stat r,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/system/cpu/** r,
+
+  # Disk-backed persistent /data (SQLite WAL rwkm, embedder cache, scratch)
+  /data/ r,
+  /data/** rwkm,
+
+  # RO-only runtime leaf certs & verification pubkeys (Audit Lock #2)
+  /keys/runtime/ r,
+  /keys/runtime/** r,
+  deny /keys/runtime/** w,
+
+  # Explicit kernel-enforced denials (Gate 4 negative targets)
+  deny /keys/operator-ca/** rwkml,
+  deny /var/lib/postgresql/** rwkml,
+  deny /tmp/** rwkmlx,
+  deny /var/tmp/** rwkmlx,
+  deny /dev/shm/** rwkmlx,
+  deny /bin/** rx,
+  deny /usr/bin/sh rx,
+  deny /usr/bin/bash rx,
+  deny /usr/bin/dash rx,
+  deny /usr/bin/curl rx,
+  deny /usr/bin/wget rx,
+  deny @{PROC}/sys/** w,
+  deny @{PROC}/kcore r,
+  deny /sys/firmware/** r,
+}

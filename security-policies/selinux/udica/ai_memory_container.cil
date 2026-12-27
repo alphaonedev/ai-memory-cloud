@@ -1,0 +1,32 @@
+; Copyright 2026 AlphaOne LLC
+; SPDX-License-Identifier: Apache-2.0
+;
+; Podman udica SELinux CIL policy for ai-memory container (RHEL 9 / Rocky 9 / Fedora).
+; Install: sudo semodule -i security-policies/selinux/udica/ai_memory_container.cil
+; Attach : security_opt: ["label=type:ai_memory_container.process"]
+
+(block ai_memory_container
+    (blockinherit container)
+    (blockinherit restricted_net_container)
+
+    ; Bind MCP/HTTPS :9077 and connect to PG19 (:5432) and topology-allowed HTTPS (:443)
+    (allow process http_port_t (tcp_socket (name_connect)))
+    (allow process postgresql_port_t (tcp_socket (name_connect)))
+    (allow process unreserved_port_t (tcp_socket (name_bind)))
+
+    ; Persistent /data (SQLite WAL map/lock/unlink + embedder cache + disk-backed scratch)
+    ; and RO /keys/runtime labeled with Podman :Z / :z MCS categories
+    (allow process container_file_t (dir (getattr ioctl lock open read search write add_name remove_name create)))
+    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename setattr)))
+
+    ; CPU & trust anchor reads inside container
+    (allow process proc_t (file (getattr open read)))
+    (allow process sysfs_t (dir (getattr open read search)))
+    (allow process sysfs_t (file (getattr open read)))
+    (allow process cert_t (file (getattr open read)))
+
+    ; Never permit container access to host /tmp, /dev/shm tmpfs, or host PostgreSQL DB files
+    (neverallow process tmp_t (file (write create append)))
+    (neverallow process tmpfs_t (file (write create append)))
+    (neverallow process postgresql_db_t (file (open read write)))
+)

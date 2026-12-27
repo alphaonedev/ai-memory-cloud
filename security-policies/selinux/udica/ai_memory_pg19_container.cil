@@ -1,0 +1,28 @@
+; Copyright 2026 AlphaOne LLC
+; SPDX-License-Identifier: Apache-2.0
+;
+; Podman udica SELinux CIL policy for ai-memory-pg19 container (RHEL 9 / Rocky 9 / Fedora).
+; Install: sudo semodule -i security-policies/selinux/udica/ai_memory_pg19_container.cil
+; Attach : security_opt: ["label=type:ai_memory_pg19_container.process"]
+
+(block ai_memory_pg19_container
+    (blockinherit container)
+    (blockinherit restricted_net_container)
+
+    ; Bind PostgreSQL 19 hostssl port :5432 on internal bridge network only
+    (allow process postgresql_port_t (tcp_socket (name_bind)))
+
+    ; Persistent PGDATA, dynamic_shared_memory_type=mmap (pg_dynshmem), disk-backed sockets,
+    ; and RO hostssl TLS certs labeled with private Podman :Z MCS categories
+    (allow process container_file_t (dir (getattr ioctl lock open read search write add_name remove_name create)))
+    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename setattr)))
+    (allow process container_file_t (sock_file (create unlink getattr setattr write)))
+
+    ; Load Apache AGE 1.7 (age.so) & pgvector 1.0 (vector.so) shared libraries
+    (allow process container_ro_file_t (file (getattr open read map execute)))
+    (allow process lib_t (file (getattr open read map execute)))
+
+    ; Never permit container access to host /tmp, /dev/shm tmpfs, or ai-memory key stores
+    (neverallow process tmp_t (file (write create append)))
+    (neverallow process tmpfs_t (file (write create append)))
+)

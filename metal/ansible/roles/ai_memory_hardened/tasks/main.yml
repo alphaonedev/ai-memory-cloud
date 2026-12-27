@@ -1,0 +1,45 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Entrypoint for ai_memory_hardened role.
+# Fail-closed preflight checks guarantee Linux-only OS, valid mode, >=32-char
+# operator-injected API key, sslmode=verify-full for enterprise-fed, and zero /tmp paths.
+
+- name: Preflight fail-closed assertions
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['system'] == 'Linux'
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - ai_memory_mode in ['enterprise-fed', 'singleton-cluster']
+      - ai_memory_profile in ['full', 'core']
+      - ai_memory_egress_mode in ['air-gapped-internal', 'external-gateway-allowlist']
+      - (ai_memory_api_key | string | length) >= 32
+      - ai_memory_mode != 'enterprise-fed' or ('sslmode=verify-full' in (ai_memory_pg_url | string))
+      - not ai_memory_data_dir.startswith('/tmp')
+      - not ai_memory_data_dir.startswith('/var/tmp')
+      - not ai_memory_data_dir.startswith('/dev/shm')
+      - not ai_memory_runtime_certs_dir.startswith('/tmp')
+      - not ai_memory_operator_ca_dir.startswith('/tmp')
+    fail_msg: >-
+      Fail-closed preflight failed: verify Linux OS (Ubuntu 24.04 or RHEL 9/Rocky 9/Fedora),
+      ai_memory_mode, >=32-char vault-injected ai_memory_api_key, sslmode=verify-full PG URL
+      (for enterprise-fed), and zero /tmp or /dev/shm paths.
+  no_log: true
+
+- name: Apply CIS L1 sysctl and SSH hardening
+  ansible.builtin.include_tasks: cis_sysctl.yml
+
+- name: Provision persistent disk-backed storage and optional LUKS2 NVMe
+  ansible.builtin.include_tasks: storage_luks2.yml
+
+- name: Apply Ubuntu 24.04 LTS AppArmor Enforcing and UFW confinement
+  ansible.builtin.include_tasks: mac_ubuntu.yml
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Apply RHEL 9 / Rocky 9 / Fedora SELinux Enforcing, auditd, and firewalld confinement
+  ansible.builtin.include_tasks: mac_rhel_fedora.yml
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Deploy hardened ai-memory systemd runtime and PG19 mmap config
+  ansible.builtin.include_tasks: service_runtime.yml

@@ -1,0 +1,28 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+
+galaxy_info:
+  role_name: ai_memory_hardened
+  namespace: alphaonedev
+  author: AlphaOne LLC
+  description: >-
+    Dual-OS hardened Linux deployment role for ai-memory (Ubuntu 24.04 LTS AppArmor + UFW
+    and RHEL 9 / Rocky 9 LTS & Fedora SELinux + firewalld + auditd), CIS L1, LUKS2 NVMe,
+    zero /tmp or tmpfs, RO runtime leaf certs, supporting both enterprise-fed and
+    singleton-cluster on bare-metal MaaS and any vanilla cloud Linux VM.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+    - name: EL
+      versions:
+        - "9"
+    - name: Fedora
+      versions:
+        - "40"
+        - "41"
+
+dependencies: []

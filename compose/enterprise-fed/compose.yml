@@ -1,0 +1,218 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Global Config Type 2: enterprise-fed (Full 9 Yards — PG 19 + AGE 1.7 + pgvector 1.0, 0 GPU)
+# - asi-hard 32/32 posture, Batman Mode Forms 1-7, mTLS, 4-role separation, doctor 25/25.
+# - PG 19 Lock #1: dynamic_shared_memory_type=mmap + disk-backed unix_socket_directories
+#   (ZERO /dev/shm, ZERO /tmp, ZERO tmpfs anywhere in the stack).
+# - Runtime Private-Key Isolation Lock #2: runtime containers receive RO-only leaf certs
+#   and public keys (:ro). Operator/CA private keys stay strictly in host 0700 / KMS.
+# - Immutable @sha256: digest pins + REGISTRY_PREFIX + SSL_CERT_FILE air-gap overrides.
+
+name: ai-memory-enterprise-fed
+
+services:
+  ai-memory-pg19:
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_PG19_IMAGE_REPO:-alphaonedev/ai-memory-pg19}@${AI_MEMORY_PG19_DIGEST:?Set PG19 sha256 digest}"
+    container_name: ai-memory-pg19
+    restart: unless-stopped
+    # CloudNativePG-compatible non-root PostgreSQL UID/GID (zero gosu, zero root)
+    user: "${PG19_UID_GID:-26:26}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGINT
+    stop_grace_period: 90s
+    command:
+      - "postgres"
+      - "-c"
+      - "dynamic_shared_memory_type=mmap"
+      - "-c"
+      - "unix_socket_directories=/var/lib/postgresql/run"
+      - "-c"
+      - "ssl=on"
+      - "-c"
+      - "ssl_min_protocol_version=TLSv1.3"
+      - "-c"
+      - "ssl_cert_file=/etc/postgresql/tls/pg-server.crt"
+      - "-c"
+      - "ssl_key_file=/etc/postgresql/tls/pg-server.key"
+      - "-c"
+      - "ssl_ca_file=/etc/postgresql/tls/ca.crt"
+      - "-c"
+      - "shared_preload_libraries=age,vector"
+      - "-c"
+      - "shared_buffers=${PG19_SHARED_BUFFERS:-512MB}"
+      - "-c"
+      - "max_connections=${PG19_MAX_CONNECTIONS:-200}"
+      - "-c"
+      - "password_encryption=scram-sha-256"
+    environment:
+      PGDATA: "/var/lib/postgresql/data/pgdata"
+      TMPDIR: "/var/lib/postgresql/run/scratch"
+      POSTGRES_DB: "${PG19_DATABASE:-ai_memory}"
+      # 4-role separation: bootstrap/admin credentials injected via KMS / 0600 .env (never baked)
+      POSTGRES_USER: "${PG19_ADMIN_ROLE:-aimem_admin}"
+      POSTGRES_PASSWORD: "${PG19_ADMIN_PASSWORD:?PG19_ADMIN_PASSWORD must be injected via KMS or 0600 .env}"
+    volumes:
+      - type: bind
+        source: "${PG19_DATA_DIR:-./pgdata}"
+        target: /var/lib/postgresql/data
+      - type: bind
+        source: "${PG19_RUN_DIR:-./pg-run}"
+        target: /var/lib/postgresql/run
+      - type: bind
+        source: "${PG19_RUNTIME_CERTS_DIR:-./pg-runtime-certs}"
+        target: /etc/postgresql/tls
+        read_only: true
+    deploy:
+      resources:
+        limits:
+          cpus: "${PG19_CPU_LIMIT:-4.0}"
+          memory: "${PG19_MEM_LIMIT:-8G}"
+        reservations:
+          cpus: "${PG19_CPU_RESERVE:-2.0}"
+          memory: "${PG19_MEM_RESERVE:-2G}"
+    networks:
+      - ai-memory-db-net
+
+  ai-memory:
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.4.env}"
+    container_name: ai-memory-enterprise-fed
+    restart: unless-stopped
+    depends_on:
+      - ai-memory-pg19
+    user: "${AI_MEMORY_UID_GID:-65532:0}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGTERM
+    stop_grace_period: 90s
+    command:
+      - "serve"
+      - "--host"
+      - "${AI_MEMORY_BIND_HOST:-0.0.0.0}"
+      - "--port"
+      - "9077"
+      - "--profile"
+      - "${AI_MEMORY_PROFILE:-full}"
+      - "--posture"
+      - "enterprise-federation"
+    environment:
+      # Full 9 Yards posture: asi-hard 32/32 + Batman Mode Forms 1-7 + mTLS
+      AI_MEMORY_POSTURE: "enterprise-federation"
+      AI_MEMORY_ASI_HARD: "true"
+      AI_MEMORY_PROFILE: "${AI_MEMORY_PROFILE:-full}"
+      AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
+      # Encrypted PG 19 store link (hostssl + verify-full + client-cert mTLS; search_path pins public first)
+      AI_MEMORY_PG_URL: "${AI_MEMORY_PG_URL:?Set sslmode=verify-full PG19 URL via KMS or 0600 .env}"
+      AI_MEMORY_PG_APP_ROLE: "${PG19_APP_ROLE:-aimem_app}"
+      # Fail-closed auth & API mTLS (RO-only leaf certs & pubkeys; CA private key NEVER mounted)
+      AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be injected via KMS or 0600 .env}"
+      AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
+      AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
+      AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
+      AI_MEMORY_TLS_CLIENT_ALLOWLIST: "/keys/runtime/allowlist.txt"
+      AI_MEMORY_TLS_REQUIRE_CLIENT_CERT: "true"
+      AI_MEMORY_VERIFY_PUBKEY: "/keys/runtime/operator-verify.pub"
+      # Disk-backed cache & scratch (ZERO /tmp, /var/tmp, or /dev/shm)
+      AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+      HOME: "/data/home"
+      TMPDIR: "/data/scratch"
+      # 3-Role 0-GPU AI / LLM / Embedding Wiring (Topologies T1-T4)
+      AI_MEMORY_TOPOLOGY: "${AI_MEMORY_TOPOLOGY:-T3-internal-airgap}"
+      AI_MEMORY_EGRESS_MODE: "${AI_MEMORY_EGRESS_MODE:-air-gapped-internal}"
+      AI_MEMORY_LLM_BASE_URL: "${AI_MEMORY_LLM_BASE_URL:-}"
+      AI_MEMORY_LLM_MODEL: "${AI_MEMORY_LLM_MODEL:-}"
+      AI_MEMORY_LLM_API_KEY: "${AI_MEMORY_LLM_API_KEY:-}"
+      AI_MEMORY_EMBEDDING_PROVIDER: "${AI_MEMORY_EMBEDDING_PROVIDER:-local-cpu}"
+      AI_MEMORY_EMBEDDING_BASE_URL: "${AI_MEMORY_EMBEDDING_BASE_URL:-}"
+      AI_MEMORY_EMBEDDING_MODEL: "${AI_MEMORY_EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
+      # Air-gap enterprise CA & proxy overrides (Audit Lock #3)
+      SSL_CERT_FILE: "${SSL_CERT_FILE:-/keys/runtime/ca.crt}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,ai-memory,ai-memory-pg19,curator}"
+    ports:
+      - "${AI_MEMORY_PUBLISH_ADDR:-127.0.0.1}:${AI_MEMORY_HTTP_PORT:-9077}:9077"
+    volumes:
+      - type: bind
+        source: "${AI_MEMORY_DATA_DIR:-./data}"
+        target: /data
+      - type: bind
+        source: "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}"
+        target: /keys/runtime
+        read_only: true
+    deploy:
+      resources:
+        limits:
+          cpus: "${AI_MEMORY_CPU_LIMIT:-4.0}"
+          memory: "${AI_MEMORY_MEM_LIMIT:-4G}"
+        reservations:
+          cpus: "${AI_MEMORY_CPU_RESERVE:-1.0}"
+          memory: "${AI_MEMORY_MEM_RESERVE:-1G}"
+    networks:
+      - ai-memory-api-net
+      - ai-memory-db-net
+
+  # Optional background curator daemon (enable with: --profile curator)
+  curator:
+    profiles:
+      - curator
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.4.env}"
+    container_name: ai-memory-enterprise-curator
+    restart: unless-stopped
+    depends_on:
+      - ai-memory-pg19
+      - ai-memory
+    user: "${AI_MEMORY_UID_GID:-65532:0}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGTERM
+    stop_grace_period: 90s
+    command:
+      - "curator"
+      - "--daemon"
+    environment:
+      AI_MEMORY_POSTURE: "enterprise-federation"
+      AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
+      AI_MEMORY_PG_URL: "${AI_MEMORY_CURATOR_PG_URL:?Set least-privilege curator sslmode=verify-full PG19 URL}"
+      AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be injected via KMS or 0600 .env}"
+      AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+      HOME: "/data/home"
+      TMPDIR: "/data/scratch"
+      AI_MEMORY_LLM_BASE_URL: "${AI_MEMORY_LLM_BASE_URL:-}"
+      AI_MEMORY_LLM_MODEL: "${AI_MEMORY_LLM_MODEL:-}"
+      AI_MEMORY_LLM_API_KEY: "${AI_MEMORY_LLM_API_KEY:-}"
+      SSL_CERT_FILE: "${SSL_CERT_FILE:-/keys/runtime/ca.crt}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,ai-memory,ai-memory-pg19,curator}"
+    volumes:
+      - type: bind
+        source: "${AI_MEMORY_DATA_DIR:-./data}"
+        target: /data
+      - type: bind
+        source: "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}"
+        target: /keys/runtime
+        read_only: true
+    deploy:
+      resources:
+        limits:
+          cpus: "${AI_MEMORY_CURATOR_CPU_LIMIT:-2.0}"
+          memory: "${AI_MEMORY_CURATOR_MEM_LIMIT:-2G}"
+    networks:
+      - ai-memory-db-net
+
+networks:
+  ai-memory-api-net:
+    driver: bridge
+  # Strictly isolated internal database network: PG19 :5432 is never exposed outside
+  ai-memory-db-net:
+    driver: bridge
+    internal: true

@@ -1,0 +1,70 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS AppArmor Enforcing profile for native /usr/local/bin/ai-memory.
+# Audit Lock #7: unified binary path, SQLite WAL rwkm, /proc/cpuinfo, RO runtime
+# leaf certs only, explicit deny on /tmp, /var/tmp, /dev/shm, shells, CA keys, PGDATA.
+
+abi <abi/4.0>,
+
+include <tunables/global>
+
+profile ai-memory /usr/local/bin/ai-memory flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  # Drop all Linux capabilities (never needed by ai-memory)
+  deny capability,
+
+  # Network: TLS/mTLS server (:9077) + PG19 (:5432) + topology-governed HTTPS egress
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  deny network raw,
+  deny network packet,
+
+  # Binary & shared libraries
+  /usr/local/bin/ai-memory mr,
+
+  # Hardware & CPU topology discovery required by Rust runtime / embedder
+  /proc/cpuinfo r,
+  /proc/stat r,
+  /proc/meminfo r,
+  @{PROC}/@{pid}/maps r,
+  @{PROC}/@{pid}/status r,
+  @{PROC}/@{pid}/limits r,
+  /sys/devices/system/cpu/ r,
+  /sys/devices/system/cpu/** r,
+
+  # DNS & system trust anchors (plus corporate SSL_CERT_FILE bundles)
+  /etc/resolv.conf r,
+  /etc/hosts r,
+  /etc/ssl/certs/** r,
+  /usr/local/share/ca-certificates/** r,
+
+  # Persistent disk-backed data, SQLite WAL (.db, .db-wal, .db-shm), embedder cache & scratch
+  /var/lib/ai-memory/ r,
+  /var/lib/ai-memory/** rwkm,
+
+  # RO-only runtime leaf certificates & verification public keys (Audit Lock #2)
+  /etc/ai-memory/runtime-certs/ r,
+  /etc/ai-memory/runtime-certs/** r,
+  deny /etc/ai-memory/runtime-certs/** w,
+
+  # Explicit kernel-enforced denials (verified by Gate 4 negative audit-log tests)
+  deny /etc/ai-memory/operator-ca/** rwkml,
+  deny /var/lib/postgresql/** rwkml,
+  deny /tmp/** rwkmlx,
+  deny /var/tmp/** rwkmlx,
+  deny /dev/shm/** rwkmlx,
+  deny /bin/sh rx,
+  deny /bin/bash rx,
+  deny /bin/dash rx,
+  deny /usr/bin/sh rx,
+  deny /usr/bin/bash rx,
+  deny /usr/bin/dash rx,
+  deny /usr/bin/curl rx,
+  deny /usr/bin/wget rx,
+  deny /usr/bin/python3* rx,
+}

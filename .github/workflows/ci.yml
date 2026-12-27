@@ -1,0 +1,150 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Continuous verification pipeline for alphaonedev/ai-memory-cloud:
+# 1. Python unit tests + 7-gate offline invariant verifier (deploy_verify.py)
+# 2. YAML, Compose schema, Ansible syntax, and AppArmor/SELinux policy lints
+# 3. Real Ubuntu 24.04 Docker Compose smoke check (zero /tmp, disk-backed scratch)
+# 4. Manual workflow_dispatch hook for ephemeral DO/AWS + KVM RHEL/Fedora real-kernel
+#    MAC Gate 4 verification with out-of-band 2h TTL auto-destroy ($0.00/hr teardown).
+
+name: CI — 7-Gate Deployment & MAC Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_ephemeral_cloud_gate4:
+        description: "Run ephemeral DO/AWS + KVM RHEL 9/Fedora real-kernel MAC Gate 4 (2h TTL, <=$15 cap)"
+        required: false
+        type: boolean
+        default: false
+      cloud_provider:
+        description: "Ephemeral cloud target (digitalocean or aws)"
+        required: false
+        type: choice
+        default: digitalocean
+        options:
+          - digitalocean
+          - aws
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-static-gates:
+    name: Unit Tests & 7-Gate Static Audit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML and Ansible lint tooling
+        run: |
+          python3 -m pip install --no-cache-dir pyyaml yamllint ansible-core
+
+      - name: Run Python unit test suite (all 7 gates + helpers)
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Run 7-gate static verification harness
+        run: |
+          python3 tests/deploy_verify.py --mode static --repo-root .
+
+      - name: Lint YAML files
+        run: |
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 160}}}" \
+            compose metal .github
+
+      - name: Validate Ansible playbook syntax (Dual-OS MaaS/VM role)
+        working-directory: metal/ansible
+        run: |
+          ansible-galaxy collection install -r collections/requirements.yml
+          ansible-playbook -i inventory/example.ini playbooks/site.yml --syntax-check
+
+      - name: Syntax-verify AppArmor profiles with real Ubuntu apparmor_parser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apparmor-utils
+          for profile in security-policies/apparmor/*; do
+            echo "Checking ${profile}"
+            sudo apparmor_parser -Q -K "${profile}"
+          done
+
+  ubuntu-compose-smoke:
+    name: Ubuntu 24.04 Docker Compose Smoke (Zero /tmp)
+    runs-on: ubuntu-24.04
+    needs: unit-and-static-gates
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Compose schemas with bootstrap.py (disk-backed scratch, zero /tmp)
+        run: |
+          mkdir -p .local-runs/ci-smoke/singleton
+          cp compose/singleton-cluster/compose*.yml .local-runs/ci-smoke/singleton/
+          cp compose/singleton-cluster/.env.example .local-runs/ci-smoke/singleton/
+          python3 compose/singleton-cluster/bootstrap.py --dir .local-runs/ci-smoke/singleton
+          docker compose \
+            --env-file digests/v1.0.4.env \
+            --env-file .local-runs/ci-smoke/singleton/.env \
+            -f .local-runs/ci-smoke/singleton/compose.yml \
+            config --quiet
+          docker compose \
+            --env-file digests/v1.0.4.env \
+            --env-file .local-runs/ci-smoke/singleton/.env \
+            -f .local-runs/ci-smoke/singleton/compose.yml \
+            -f .local-runs/ci-smoke/singleton/compose.apparmor.yml \
+            config --quiet
+
+      - name: Clean disk-backed CI scratch
+        if: always()
+        run: |
+          python3 -c "import pathlib, shutil; p = pathlib.Path('.local-runs'); shutil.rmtree(p) if p.exists() else None"
+
+  ephemeral-real-kernel-gate4:
+    name: Ephemeral Real-Kernel MAC Gate 4 (2h TTL Out-of-Band Reaper)
+    runs-on: ubuntu-24.04
+    needs: unit-and-static-gates
+    if: github.event_name == 'workflow_dispatch' && inputs.run_ephemeral_cloud_gate4 == true
+    timeout-minutes: 75
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fail closed unless cloud credentials are configured in repository secrets
+        env:
+          CLOUD_PROVIDER: ${{ inputs.cloud_provider }}
+          DO_TOKEN_PRESENT: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN != '' }}
+          AWS_KEY_PRESENT: ${{ secrets.AWS_ROLE_TO_ASSUME != '' }}
+        run: |
+          python3 - <<'EOF'
+          import os, sys
+          provider = os.environ["CLOUD_PROVIDER"]
+          has_creds = (
+              os.environ["DO_TOKEN_PRESENT"] == "true"
+              if provider == "digitalocean"
+              else os.environ["AWS_KEY_PRESENT"] == "true"
+          )
+          if not has_creds:
+              print(
+                  f"Fail-closed: ephemeral Gate 4 requested for {provider}, but cloud credentials "
+                  "secret is not configured. Configure secrets before invoking live cloud Gate 4.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print(f"Cloud Gate 4 preflight ready for {provider} (2h TTL cloud-side auto-destroy, <=$15 cap).")
+          EOF

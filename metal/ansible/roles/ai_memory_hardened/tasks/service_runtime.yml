@@ -1,0 +1,52 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Deploy hardened systemd unit (zero /tmp, RO runtime certs, capability-empty,
+# 90s SIGTERM drain) and optional PG 19 mmap/hostssl config for enterprise-fed.
+
+- name: Render 0640 ai-memory runtime environment file (no_log enforced)
+  ansible.builtin.template:
+    src: ai-memory.env.j2
+    dest: "{{ ai_memory_env_file }}"
+    owner: root
+    group: "{{ ai_memory_gid }}"
+    mode: "0640"
+  no_log: true
+  notify: Restart ai-memory
+
+- name: Render PostgreSQL 19 hardened mmap + hostssl configuration (enterprise-fed)
+  when: ai_memory_mode == 'enterprise-fed'
+  block:
+    - name: Ensure PostgreSQL 19 conf.d directory exists
+      ansible.builtin.file:
+        path: /etc/postgresql/19/conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write 99-ai-memory-hardened.conf (dynamic_shared_memory_type=mmap, TLS 1.3)
+      ansible.builtin.template:
+        src: postgresql-hardened.conf.j2
+        dest: /etc/postgresql/19/conf.d/99-ai-memory-hardened.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Install hardened ai-memory systemd service unit
+  ansible.builtin.template:
+    src: ai-memory.service.j2
+    dest: /etc/systemd/system/ai-memory.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Daemon reload systemd
+    - Restart ai-memory
+
+- name: Enable ai-memory systemd service
+  ansible.builtin.systemd:
+    name: ai-memory
+    enabled: true
+    state: "{{ 'started' if (ai_memory_manage_service_start | bool) else omit }}"

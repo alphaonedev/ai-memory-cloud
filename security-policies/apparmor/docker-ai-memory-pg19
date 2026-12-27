@@ -1,0 +1,67 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Ubuntu 24.04 LTS container AppArmor Enforcing profile for Docker/OCI ai-memory-pg19.
+# Attach via compose.apparmor.yml (`apparmor=docker-ai-memory-pg19`) or K8s SPO.
+
+abi <abi/4.0>,
+
+include <tunables/global>
+
+profile docker-ai-memory-pg19 flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/base>
+
+  deny capability,
+
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  network unix dgram,
+  deny network raw,
+  deny network packet,
+
+  # PostgreSQL 19 binaries + Apache AGE 1.7 & pgvector 1.0 shared libraries
+  /usr/lib/postgresql/19/bin/postgres mr,
+  /usr/lib/postgresql/19/bin/pg_isready mr,
+  /usr/lib/postgresql/19/lib/*.so mr,
+  /usr/lib/postgresql/19/lib/age.so mr,
+  /usr/lib/postgresql/19/lib/vector.so mr,
+  /usr/share/postgresql/19/** r,
+  /etc/ssl/certs/** r,
+  /etc/resolv.conf r,
+  /etc/hosts r,
+  /etc/passwd r,
+  /etc/group r,
+
+  # CPU / memory introspection
+  /proc/cpuinfo r,
+  /proc/meminfo r,
+  /proc/stat r,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/system/cpu/** r,
+
+  # Persistent PGDATA, mmap dynamic shared memory, and disk-backed sockets
+  /var/lib/postgresql/data/ r,
+  /var/lib/postgresql/data/** rwkm,
+  /var/lib/postgresql/run/ r,
+  /var/lib/postgresql/run/** rwkm,
+
+  # RO-only PostgreSQL hostssl TLS leaf certs
+  /etc/postgresql/tls/ r,
+  /etc/postgresql/tls/** r,
+  deny /etc/postgresql/tls/** w,
+
+  # Explicit kernel-enforced denials (zero /tmp, zero /dev/shm, isolated from app keys/data)
+  deny /tmp/** rwkmlx,
+  deny /var/tmp/** rwkmlx,
+  deny /dev/shm/** rwkmlx,
+  deny /keys/** rwkml,
+  deny /data/** rwkml,
+  deny /bin/sh rx,
+  deny /bin/bash rx,
+  deny /usr/bin/sh rx,
+  deny /usr/bin/bash rx,
+  deny /usr/bin/dash rx,
+  deny @{PROC}/sys/** w,
+  deny @{PROC}/kcore r,
+}

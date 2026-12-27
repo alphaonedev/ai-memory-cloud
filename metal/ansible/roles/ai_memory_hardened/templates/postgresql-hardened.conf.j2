@@ -1,0 +1,20 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# PostgreSQL 19 + Apache AGE 1.7 + pgvector 1.0 hardened configuration.
+# Audit Lock #1: dynamic_shared_memory_type=mmap + disk-backed unix_socket_directories
+# (ZERO /dev/shm, ZERO /tmp, hostssl TLS 1.3 enforced).
+
+dynamic_shared_memory_type = mmap
+unix_socket_directories = '{{ ai_memory_pg_run_dir }}'
+ssl = on
+ssl_min_protocol_version = 'TLSv1.3'
+ssl_cert_file = '{{ ai_memory_pg_tls_dir }}/pg-server.crt'
+ssl_key_file = '{{ ai_memory_pg_tls_dir }}/pg-server.key'
+ssl_ca_file = '{{ ai_memory_pg_tls_dir }}/ca.crt'
+shared_preload_libraries = 'age,vector'
+shared_buffers = '{{ ai_memory_pg_shared_buffers }}'
+max_connections = {{ ai_memory_pg_max_connections }}
+password_encryption = 'scram-sha-256'
+log_connections = on
+log_disconnections = on

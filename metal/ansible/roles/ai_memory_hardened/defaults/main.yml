@@ -1,0 +1,65 @@
+---
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Defaults for ai_memory_hardened role.
+# All sensitive values default to empty strings so preflight assertions fail closed
+# unless the operator injects secrets via Ansible Vault / external KMS.
+
+# Global Config Type: enterprise-fed | singleton-cluster
+ai_memory_mode: enterprise-fed
+ai_memory_profile: full
+ai_memory_batman_mode: enforcing
+
+# Numeric non-root OpenShift/Distroless parity (Audit Lock #4)
+ai_memory_uid: 65532
+ai_memory_gid: 0
+ai_memory_user: aimem
+ai_memory_binary_path: /usr/local/bin/ai-memory
+
+# Persistent disk-backed paths (ZERO /tmp, /var/tmp, or /dev/shm)
+ai_memory_data_dir: /var/lib/ai-memory
+ai_memory_runtime_certs_dir: /etc/ai-memory/runtime-certs
+ai_memory_operator_ca_dir: /etc/ai-memory/operator-ca
+ai_memory_env_file: /etc/ai-memory/ai-memory.env
+ai_memory_pg_data_dir: /var/lib/postgresql/19/main
+ai_memory_pg_run_dir: /var/lib/postgresql/19/run
+ai_memory_pg_tls_dir: /etc/postgresql/19/tls
+ai_memory_pg_lib_dir: /usr/lib/postgresql/19/lib
+
+# Optional LUKS2 encrypted NVMe block device (e.g. /dev/nvme1n1). Empty skips formatting.
+ai_memory_luks_device: ""
+ai_memory_luks_mapper_name: ai_memory_data_crypt
+ai_memory_luks_keyfile: /etc/ai-memory/operator-ca/luks-data.key
+
+# Network & 3-Role 0-GPU Topology (T1-T4)
+ai_memory_bind_host: "0.0.0.0"
+ai_memory_http_port: 9077
+ai_memory_pg_port: 5432
+ai_memory_topology: T3-internal-airgap
+# air-gapped-internal | external-gateway-allowlist
+ai_memory_egress_mode: air-gapped-internal
+ai_memory_allowed_egress_cidrs: []
+ai_memory_ssh_port: 22
+ai_memory_ssh_allowed_cidrs:
+  - "10.0.0.0/8"
+  - "192.168.0.0/16"
+
+# 3-Role optional external/internal inference wiring (0 GPU on ai-memory host)
+ai_memory_llm_base_url: ""
+ai_memory_llm_model: ""
+ai_memory_llm_api_key: ""
+ai_memory_embedding_provider: local-cpu
+ai_memory_embedding_base_url: ""
+ai_memory_embedding_model: all-MiniLM-L6-v2
+ai_memory_ssl_cert_file: /etc/ai-memory/runtime-certs/ca.crt
+
+# Fail-closed operator-injected secrets (MUST be provided via Vault/KMS; never commit)
+ai_memory_api_key: ""
+ai_memory_pg_url: ""
+ai_memory_pg_shared_buffers: 512MB
+ai_memory_pg_max_connections: 200
+
+# MAC policy source root inside ai-memory-cloud repo
+ai_memory_policies_src_dir: "{{ playbook_dir }}/../../security-policies"
+ai_memory_manage_service_start: true

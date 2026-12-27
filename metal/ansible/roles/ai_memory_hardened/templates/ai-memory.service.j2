@@ -1,0 +1,43 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+# Managed by Ansible role ai_memory_hardened
+
+[Unit]
+Description=ai-memory Hardened Persistent Memory Daemon ({{ ai_memory_mode }})
+After=network-online.target local-fs.target{% if ai_memory_mode == 'enterprise-fed' %} postgresql.service{% endif %}
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ ai_memory_uid }}
+Group={{ ai_memory_gid }}
+UMask=0007
+EnvironmentFile={{ ai_memory_env_file }}
+ExecStart={{ ai_memory_binary_path }} serve --host {{ ai_memory_bind_host }} --port {{ ai_memory_http_port }} --profile {{ ai_memory_profile }}{% if ai_memory_mode == 'enterprise-fed' %} --posture enterprise-federation{% endif %}
+KillSignal=SIGTERM
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=5s
+
+# Hardened filesystem & kernel confinement (ZERO /tmp, /var/tmp, or /dev/shm)
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=false
+InaccessiblePaths=/tmp /var/tmp /dev/shm {{ ai_memory_operator_ca_dir }}
+ReadWritePaths={{ ai_memory_data_dir }}
+ReadOnlyPaths={{ ai_memory_runtime_certs_dir }}
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

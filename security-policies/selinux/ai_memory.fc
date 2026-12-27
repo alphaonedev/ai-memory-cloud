@@ -1,0 +1,10 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# SELinux file contexts for ai-memory (RHEL 9 / Rocky 9 LTS & Fedora).
+# Unified binary path /usr/local/bin/ai-memory matches AppArmor usr.local.bin.ai-memory.
+
+/usr/local/bin/ai-memory                     --  gen_context(system_u:object_r:ai_memory_exec_t,s0)
+/var/lib/ai-memory(/.*)?                         gen_context(system_u:object_r:ai_memory_data_t,s0)
+/etc/ai-memory/runtime-certs(/.*)?               gen_context(system_u:object_r:ai_memory_key_t,s0)
+/etc/ai-memory/operator-ca(/.*)?                 gen_context(system_u:object_r:ai_memory_ca_key_t,s0)

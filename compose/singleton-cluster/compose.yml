@@ -1,0 +1,146 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Global Config Type 1: singleton-cluster (SQLite + WAL, replicas: 1, 0 GPU)
+# - Zero-clone turnkey Compose stack consuming immutable @sha256: digests.
+# - Strict single-writer block storage (never mount SQLite WAL on NFS/EFS/RWX).
+# - RO-only runtime leaf certs/pubkeys (operator CA key stays in ./operator-ca/ 0700).
+# - Zero /tmp, /var/tmp, /dev/shm, or tmpfs mounts anywhere.
+#
+# Usage:
+#   python3 bootstrap.py
+#   docker compose --env-file ../../digests/v1.0.4.env --env-file .env up -d
+#   # Ubuntu 24.04 AppArmor overlay:
+#   docker compose --env-file ../../digests/v1.0.4.env --env-file .env -f compose.yml -f compose.apparmor.yml up -d
+#   # RHEL 9 / Rocky 9 / Fedora Podman SELinux overlay:
+#   podman compose --env-file ../../digests/v1.0.4.env --env-file .env -f compose.yml -f compose.selinux.yml up -d
+
+name: ai-memory-singleton
+
+services:
+  ai-memory:
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.4.env}"
+    container_name: ai-memory-singleton
+    restart: unless-stopped
+    user: "${AI_MEMORY_UID_GID:-65532:0}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGTERM
+    stop_grace_period: 90s
+    command:
+      - "serve"
+      - "--host"
+      - "${AI_MEMORY_BIND_HOST:-0.0.0.0}"
+      - "--port"
+      - "9077"
+      - "--profile"
+      - "${AI_MEMORY_PROFILE:-full}"
+    environment:
+      # Core SQLite + WAL durability (single-writer RWO block storage only)
+      AI_MEMORY_DB: "/data/ai-memory.db"
+      AI_MEMORY_DB_SYNCHRONOUS: "FULL"
+      AI_MEMORY_PROFILE: "${AI_MEMORY_PROFILE:-full}"
+      # Batman Mode Forms 1-7 enforcement
+      AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
+      # Fail-closed auth & TLS (API key >= 32 chars injected via 0600 .env / KMS)
+      AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be set via bootstrap.py or KMS}"
+      AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
+      AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
+      AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
+      AI_MEMORY_TLS_REQUIRE_CLIENT_CERT: "${AI_MEMORY_TLS_REQUIRE_CLIENT_CERT:-false}"
+      # Disk-backed cache & scratch (zero /tmp, /var/tmp, or /dev/shm)
+      AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+      HOME: "/data/home"
+      TMPDIR: "/data/scratch"
+      # 3-Role 0-GPU AI / LLM / Embedding Wiring (Topologies T1-T4)
+      AI_MEMORY_TOPOLOGY: "${AI_MEMORY_TOPOLOGY:-T2-hybrid}"
+      AI_MEMORY_EGRESS_MODE: "${AI_MEMORY_EGRESS_MODE:-air-gapped-internal}"
+      AI_MEMORY_LLM_BASE_URL: "${AI_MEMORY_LLM_BASE_URL:-}"
+      AI_MEMORY_LLM_MODEL: "${AI_MEMORY_LLM_MODEL:-}"
+      AI_MEMORY_LLM_API_KEY: "${AI_MEMORY_LLM_API_KEY:-}"
+      AI_MEMORY_EMBEDDING_PROVIDER: "${AI_MEMORY_EMBEDDING_PROVIDER:-local-cpu}"
+      AI_MEMORY_EMBEDDING_BASE_URL: "${AI_MEMORY_EMBEDDING_BASE_URL:-}"
+      AI_MEMORY_EMBEDDING_MODEL: "${AI_MEMORY_EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
+      # Air-gap enterprise CA & proxy overrides (Audit Lock #3)
+      SSL_CERT_FILE: "${SSL_CERT_FILE:-/keys/runtime/ca.crt}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,ai-memory,curator}"
+    ports:
+      - "${AI_MEMORY_PUBLISH_ADDR:-127.0.0.1}:${AI_MEMORY_HTTP_PORT:-9077}:9077"
+    volumes:
+      - type: bind
+        source: "${AI_MEMORY_DATA_DIR:-./data}"
+        target: /data
+      - type: bind
+        source: "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}"
+        target: /keys/runtime
+        read_only: true
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "${AI_MEMORY_CPU_LIMIT:-2.0}"
+          memory: "${AI_MEMORY_MEM_LIMIT:-2G}"
+        reservations:
+          cpus: "${AI_MEMORY_CPU_RESERVE:-0.5}"
+          memory: "${AI_MEMORY_MEM_RESERVE:-512M}"
+    networks:
+      - ai-memory-net
+
+  # Optional background curator daemon (enable with: --profile curator)
+  curator:
+    profiles:
+      - curator
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.4.env}"
+    container_name: ai-memory-singleton-curator
+    restart: unless-stopped
+    depends_on:
+      - ai-memory
+    user: "${AI_MEMORY_UID_GID:-65532:0}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGTERM
+    stop_grace_period: 90s
+    command:
+      - "curator"
+      - "--daemon"
+    environment:
+      AI_MEMORY_DB: "/data/ai-memory.db"
+      AI_MEMORY_DB_SYNCHRONOUS: "FULL"
+      AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
+      AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be set}"
+      AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+      HOME: "/data/home"
+      TMPDIR: "/data/scratch"
+      AI_MEMORY_LLM_BASE_URL: "${AI_MEMORY_LLM_BASE_URL:-}"
+      AI_MEMORY_LLM_MODEL: "${AI_MEMORY_LLM_MODEL:-}"
+      AI_MEMORY_LLM_API_KEY: "${AI_MEMORY_LLM_API_KEY:-}"
+      SSL_CERT_FILE: "${SSL_CERT_FILE:-/keys/runtime/ca.crt}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,ai-memory,curator}"
+    volumes:
+      - type: bind
+        source: "${AI_MEMORY_DATA_DIR:-./data}"
+        target: /data
+      - type: bind
+        source: "${AI_MEMORY_RUNTIME_CERTS_DIR:-./runtime-certs}"
+        target: /keys/runtime
+        read_only: true
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "${AI_MEMORY_CURATOR_CPU_LIMIT:-1.0}"
+          memory: "${AI_MEMORY_CURATOR_MEM_LIMIT:-1G}"
+    networks:
+      - ai-memory-net
+
+networks:
+  ai-memory-net:
+    driver: bridge
