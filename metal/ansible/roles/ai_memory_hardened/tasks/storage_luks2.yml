@@ -101,13 +101,23 @@
       when: ai_memory_luks_check.rc != 0
       changed_when: true
 
-    - name: Mount LUKS2 persistent volume at ai_memory_data_dir (noexec,nosuid,nodev)
-      ansible.posix.mount:
-        path: "{{ ai_memory_data_dir }}"
-        src: "/dev/mapper/{{ ai_memory_luks_mapper_name }}"
-        fstype: ext4
-        opts: defaults,noatime,nodev,nosuid,noexec
-        state: mounted
+    - name: Persist LUKS2 mount entry in /etc/fstab (noexec,nosuid,nodev)
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: "^/dev/mapper/{{ ai_memory_luks_mapper_name }}\\s+"
+        line: "/dev/mapper/{{ ai_memory_luks_mapper_name }} {{ ai_memory_data_dir }} ext4 defaults,noatime,nodev,nosuid,noexec 0 2"
+        state: present
+
+    - name: Mount LUKS2 persistent volume at ai_memory_data_dir
+      ansible.builtin.command:
+        argv:
+          - mount
+          - "{{ ai_memory_data_dir }}"
+      register: ai_memory_luks_mount
+      failed_when:
+        - ai_memory_luks_mount.rc != 0
+        - "'already mounted' not in ai_memory_luks_mount.stderr"
+      changed_when: ai_memory_luks_mount.rc == 0
 
 - name: Create disk-backed ai-memory directories (65532:0, 2770 setgid)
   ansible.builtin.file:

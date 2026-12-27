@@ -67,7 +67,6 @@ jobs:
       - name: Validate Ansible playbook syntax (Dual-OS MaaS/VM role)
         working-directory: metal/ansible
         run: |
-          ansible-galaxy collection install -r collections/requirements.yml
           ansible-playbook -i inventory/example.ini playbooks/site.yml --syntax-check
 
       - name: Syntax-verify AppArmor profiles with real Ubuntu apparmor_parser
