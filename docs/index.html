@@ -593,11 +593,46 @@ table.spec td{color:var(--ink-mid)}
     </div>
 
     <div class="explain" style="margin-top:26px">
-      <h3>Real-World Cloud Evolution Path &mdash; Zero Re-Platforming</h3>
-      <p>Most real-world organizations start on <b>Public Cloud IaaS/PaaS</b> as <b>single-tenant monolithic setups</b>, scale into <b>multi-tenant microservices</b>, and mature into <b>hybrid &amp; multi-cloud architectures</b> as their user and agent base grows. <code>ai-memory-cloud</code> maps 1:1 to every stage using the <b>exact same signed Distroless OCI image</b>: <b>Stage I (Single-Tenant / Monolithic)</b> &rarr; <code>singleton-cluster</code> on Docker/Podman or a single cloud Linux VM (60s boot) &rarr; <b>Stage II (Multi-Tenant Microservices / PaaS)</b> &rarr; <code>enterprise-fed</code> multi-replica pods on EKS/GKE/AKS/OpenShift + <code>ai-memory-pg19</code> (plus v1.2.4 DB-layer multi-tenant isolation) &rarr; <b>Stage III (Hybrid &amp; Multi-Cloud Federation)</b> &rarr; native quorum federation + mTLS + PQC bridging Public Cloud IaaS/K8s with on-prem private clouds and bare-metal MaaS racks.</p>
+      <h3>Real-World Production Utilization Map (60% Public &middot; 30% Private &middot; 10%+ Hybrid/Multi-Cloud)</h3>
+      <p>Organizations evolve from <b>Public Cloud IaaS/PaaS</b> single-tenant stacks into <b>multi-tenant microservices</b> and <b>hybrid/multi-cloud</b> architectures &mdash; and our <b>4 Concrete Artifacts</b> cover every tier with <b>zero re-platforming</b>:</p>
     </div>
 
-    <div class="explain" style="margin-top:16px">
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table class="spec">
+        <thead>
+          <tr>
+            <th>Real-World Production Tier</th>
+            <th>What Teams Actually Run</th>
+            <th>Exact ai-memory-cloud Fit (Zero Bloat)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>1. Small Scale</b><br><i>&lt;10,000 end users</i></td>
+            <td>Single-Region Public Cloud &middot; DO Droplet / App Platform, AWS Lightsail/EC2, GCP Cloud Run, Azure App Service</td>
+            <td><b>Artifact 2</b> (<code>singleton-cluster</code> Compose, 60s boot) or <b>Artifact 3</b> (Ansible on 1 Linux VM) or <b>Artifact 1</b> (Distroless OCI on Cloud Run / App Platform)</td>
+          </tr>
+          <tr>
+            <td><b>2. Mid-Market / Growth</b><br><i>10k&ndash;100k end users</i></td>
+            <td>Multi-AZ Public Cloud &middot; AWS EC2+ALB / ECS Fargate, GCP Cloud Run, Azure Container Apps, DO 2&ndash;4 Droplets+LB</td>
+            <td><b>Artifact 1</b> (Distroless OCI on ECS Fargate / Cloud Run / Container Apps) + <b>ai-memory-pg19</b> or <b>Artifact 3</b> (Ansible hardened Linux VM fleet behind ALB/LB)</td>
+          </tr>
+          <tr>
+            <td><b>3. High Scale</b><br><i>100k&ndash;1M end users</i></td>
+            <td>Multi-AZ + Multi-Region DR &middot; AWS EKS / ECS Fargate, GCP GKE, Azure AKS, DO DOKS</td>
+            <td><b>Artifact 4</b> (Helm Chart on EKS / GKE / AKS / DOKS / OpenShift + CNPG <code>ai-memory-pg19</code>) + <b>Artifact 1</b> on ECS Fargate</td>
+          </tr>
+          <tr>
+            <td><b>4. Enterprise, Massive &amp; Private Cloud</b><br><i>1M+ users &middot; 30% Private (Gov/Fin/Health)</i></td>
+            <td>Active-Active Hybrid/Multi-Cloud &middot; Multi-Region EKS/GKE/AKS, OpenShift, Dedicated Bare-Metal Hosts</td>
+            <td><b>Artifact 4</b> (Federated K8s) + <b>Artifact 3</b> (Ansible Bare-Metal MaaS &mdash; Ubuntu AppArmor &amp; RHEL/Rocky SELinux) + native quorum/mTLS/PQC &rarr; <b>v1.2 Enclaves &amp; v1.3 1 TB HNSW</b></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mono" style="font-size:11.5px;color:var(--ink-soft);margin:10px 4px 0"><b>Data-tier honesty note:</b> Managed RDS / Cloud SQL / DO Managed Postgres do not currently bundle Apache AGE 1.7.0 for PostgreSQL 19. Deploy <code>enterprise-fed</code> backed by our certified, non-root <code>ghcr.io/alphaonedev/ai-memory-pg19</code> OCI image (CNPG / Compose / K8s) or Ansible PG 19 host role.</p>
+
+    <div class="explain" style="margin-top:18px">
       <h3>Top-5 Global End-User-Base Cap &amp; Anti-Sprawl Governance Rule</h3>
       <p><b>Zero mission creep.</b> <code>ai-memory-cloud</code> intentionally caps support to only the <b>5 largest Linux deployment frameworks by global enterprise, government, and developer end-user base</b> (never exceeding 10 total surfaces): <b>(1) Docker / OCI Distroless + Compose</b>, <b>(2) Podman Rootless OCI</b>, <b>(3) Kubernetes + Helm (EKS / GKE / AKS / OpenShift)</b>, <b>(4) Ubuntu 24.04 LTS (AppArmor) + RHEL 9 / Rocky 9 LTS (SELinux)</b>, and <b>(5) Ansible (Bare-Metal MaaS + any Cloud Linux VM)</b>. Every future net addition requires proven global end-user mass and triggers an explicit <b>net subtraction or net replacement</b> review so the stack stays razor-sharp and 100% maintained forever.</p>
     </div>
