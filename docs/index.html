@@ -1,0 +1,969 @@
+<!--
+  Copyright 2026 AlphaOne LLC
+  SPDX-License-Identifier: Apache-2.0
+  ai-memory-cloud landing page — Bulletproof Linux Deployment Schemes for ai-memory.
+  Matches https://alphaonedev.github.io/ai-memory-mcp/ color, theme, and font system 1:1.
+  Zero external requests; all styles, SVG diagrams, and interactivity are self-contained.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ai-memory Cloud &amp; Metal — Bulletproof Linux Deployment Schemes</title>
+<meta name="description" content="Official Linux-only deployment architecture for ai-memory — Distroless OCI containers, Dual-OS AppArmor &amp; SELinux Ansible MaaS/VM hardening, Kubernetes/OpenShift Helm, and Confidential Enclave alignment for autonomous AI, AGI, and ASI.">
+<link rel="canonical" href="https://alphaonedev.github.io/ai-memory-cloud/">
+<meta name="theme-color" content="#0c0b08">
+<style>
+:root{
+  --bg:#f4f0e8; --bg2:#ebe4d6; --panel:#fcf9f3; --raise:#f8f4ec;
+  --ink:#1a1712; --ink-soft:#7a7161; --ink-mid:#544b3d; --line:#ddd4c2; --line-soft:#e9e2d4;
+  --accent:#b07d10; --accent-deep:#8a6314; --accent-soft:#f2e8cf; --accent-ink:#6e4f0f;
+  --teal:#1c5245; --teal-soft:#dfeae3; --teal-ink:#134034; --gold:#8a6d1a; --on-accent:#211a0a;
+  --good:#2f7d5b; --vital:#2f7d5b; --vital-soft:#dbeee5; --vital-ink:#1f6547;
+  --degraded:#a9741a; --degraded-soft:#f4ebd4; --critical:#c5344c; --critical-soft:#f7dee3;
+  --glow:rgba(47,125,91,.14);
+  --disp:'Archivo',system-ui,sans-serif; --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c0b08; --bg2:#120f0a; --panel:#15130e; --raise:#191610;
+  --ink:#f3eee3; --ink-soft:#988f7f; --ink-mid:#bdb2a0; --line:#2a2619; --line-soft:#1f1c13;
+  --accent:#e3ad33; --accent-deep:#caa02a; --accent-soft:#241c0c; --accent-ink:#f2c968;
+  --teal:#3d7565; --teal-soft:#12251f; --teal-ink:#8fd0bd; --gold:#c9a84e; --on-accent:#1a1207;
+  --good:#4cba86; --vital:#4cba86; --vital-soft:#12251f; --vital-ink:#7ceab9;
+  --degraded:#e3a838; --degraded-soft:#241c0c; --critical:#f0607d; --critical-soft:#2c1017;
+  --glow:rgba(76,186,134,.16);
+}}
+:root[data-theme="dark"]{
+  --bg:#0c0b08; --bg2:#120f0a; --panel:#15130e; --raise:#191610;
+  --ink:#f3eee3; --ink-soft:#988f7f; --ink-mid:#bdb2a0; --line:#2a2619; --line-soft:#1f1c13;
+  --accent:#e3ad33; --accent-deep:#caa02a; --accent-soft:#241c0c; --accent-ink:#f2c968;
+  --teal:#3d7565; --teal-soft:#12251f; --teal-ink:#8fd0bd; --gold:#c9a84e; --on-accent:#1a1207;
+  --good:#4cba86; --vital:#4cba86; --vital-soft:#12251f; --vital-ink:#7ceab9;
+  --degraded:#e3a838; --degraded-soft:#241c0c; --critical:#f0607d; --critical-soft:#2c1017;
+  --glow:rgba(76,186,134,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:var(--accent-ink);text-decoration:none}
+h1,h2,h3,h4{font-family:var(--disp);margin:0;line-height:1.08;font-weight:800;letter-spacing:-.025em}
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:14px;height:64px;max-width:1120px;margin:0 auto;padding:0 24px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--ink)}
+.brand .mk{width:22px;height:22px;flex:none}
+.brand .sub{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--teal-ink);background:var(--teal-soft);border:1px solid color-mix(in srgb,var(--teal) 35%,var(--line));padding:2px 8px;border-radius:999px;letter-spacing:.05em;text-transform:uppercase}
+.nav-links{display:flex;gap:18px;align-items:center}
+.nav-links a{color:var(--ink-mid);font-size:14px;font-weight:500}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{font-family:var(--sans);font-size:13.5px;font-weight:700;color:var(--on-accent);background:var(--accent);border:0;border-radius:8px;padding:9px 15px;cursor:pointer}
+.nav-cta:hover{filter:brightness(1.07)}
+@media(max-width:920px){.nav-links a:not(.keep){display:none}}
+
+/* hero */
+.hero{padding:64px 0 48px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 84% 0,var(--accent-soft),transparent 62%);opacity:.78;pointer-events:none}
+.hero-in{position:relative}
+.pill-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:20px}
+.pill-top{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;color:var(--ink);font-weight:600;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--panel);border-radius:30px;padding:6px 14px}
+.pill-top .d{width:7px;height:7px;border-radius:50%;background:var(--vital);box-shadow:0 0 0 3px var(--glow)}
+.pill-top.teal{border-color:color-mix(in srgb,var(--teal) 45%,var(--line));color:var(--teal-ink)}
+h1.hero-h{font-size:clamp(36px,5.8vw,66px);font-weight:900;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+h1.hero-h .a{color:var(--accent)}
+.hero-sub{font-size:clamp(16px,2vw,19.5px);color:var(--ink-mid);max-width:72ch;margin:20px 0 0;line-height:1.55}
+.hero-sub b{color:var(--ink);font-weight:600}
+
+/* rigor strip */
+.rigor-strip{margin-top:24px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent-soft) 50%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:16px;padding:16px 18px}
+.rigor-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.rigor-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--accent-ink)}
+.rigor-note{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.rigor-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:920px){.rigor-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){.rigor-grid{grid-template-columns:1fr}}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+.rcard .rv{font-family:var(--disp);font-size:22px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-height:1.1}
+.rcard .rv.vital{color:var(--vital)}
+.rcard .rl{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink-mid);margin-top:4px}
+.rcard .rs{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:2px;line-height:1.35}
+
+/* two global config cards */
+.hero-topos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+@media(max-width:780px){.hero-topos{grid-template-columns:1fr}}
+.htopo{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:8px;transition:.18s}
+.htopo:hover{border-color:var(--accent);box-shadow:0 12px 30px -20px var(--accent)}
+.htopo.ef{border-color:color-mix(in srgb,var(--teal) 48%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--teal-soft) 55%,var(--panel)),var(--panel))}
+.htopo.ef:hover{border-color:var(--teal)}
+.htopo .ht-lbl{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.htopo.ef .ht-lbl{color:var(--teal-ink)}
+.htopo h2{font-size:20px;font-weight:800;letter-spacing:-.015em;line-height:1.2}
+.htopo p{margin:0;font-size:13.5px;color:var(--ink-mid);line-height:1.55}
+.htopo p b{color:var(--ink);font-weight:600}
+.htopo .specs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);color:var(--ink-mid);font-weight:600}
+.htopo.ef .tag{background:color-mix(in srgb,var(--teal-soft) 70%,var(--panel));border-color:color-mix(in srgb,var(--teal) 35%,var(--line));color:var(--teal-ink)}
+
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{font-family:var(--sans);font-size:14.5px;font-weight:700;border-radius:10px;padding:12px 20px;cursor:pointer;border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.teal{background:var(--teal);color:#f3eee3}
+.btn.teal:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--line);font-weight:600}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent-ink)}
+
+/* sections */
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+.sec-h{max-width:74ch;margin-bottom:30px}
+.sec-h h2{font-size:clamp(26px,3.8vw,40px);font-weight:800;letter-spacing:-.025em;text-wrap:balance;line-height:1.06;margin-top:8px}
+.sec-h h2 .a{color:var(--accent)}
+.sec-h p{font-size:16px;color:var(--ink-mid);margin-top:12px;line-height:1.6}
+.sec-h p b{color:var(--ink);font-weight:600}
+
+/* interactive diagram stage */
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 16px 38px -28px rgba(0,0,0,.35)}
+.stage-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line-soft)}
+.stage-title{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-ink);letter-spacing:.08em;text-transform:uppercase}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{font-family:var(--mono);font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink-mid);cursor:pointer;transition:.15s}
+.tab:hover{border-color:var(--accent);color:var(--ink)}
+.tab.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tab.active.teal-tab{background:var(--teal);color:#f3eee3;border-color:var(--teal)}
+.stage-caption{margin-top:14px;padding:12px 15px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;color:var(--ink-mid);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.stage-caption b{color:var(--ink)}
+.stage-badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--vital-soft);color:var(--vital-ink);border:1px solid color-mix(in srgb,var(--vital) 35%,var(--line))}
+.stage-badge.crit{background:var(--critical-soft);color:var(--critical);border-color:color-mix(in srgb,var(--critical) 35%,var(--line))}
+svg.arch{width:100%;height:auto;display:block}
+.flow-line{stroke-dasharray:8 6;animation:flowDash 1.8s linear infinite}
+.flow-line.rev{animation-direction:reverse}
+.flow-line.fast{animation-duration:.9s}
+.pulse-dot{animation:pulseDot 2s ease-in-out infinite}
+@keyframes flowDash{to{stroke-dashoffset:-28}}
+@keyframes pulseDot{0%,100%{opacity:1;r:4.5}50%{opacity:.45;r:7}}
+@media(prefers-reduced-motion:reduce){.flow-line,.pulse-dot{animation:none!important}}
+
+/* cards & grids */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:780px){.grid-2{grid-template-columns:1fr}}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.grid-3{grid-template-columns:1fr}}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:960px){.grid-4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid-4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;transition:.18s}
+.card:hover{border-color:var(--accent);box-shadow:0 12px 28px -20px var(--accent)}
+.card.tealed{border-color:color-mix(in srgb,var(--teal) 42%,var(--line))}
+.card .kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.card.tealed .kicker{color:var(--teal-ink)}
+.card h3{font-size:19px;font-weight:800;margin-bottom:10px;letter-spacing:-.015em}
+.card p{margin:0;font-size:13.5px;color:var(--ink-mid);line-height:1.58}
+.card p b{color:var(--ink);font-weight:600}
+.card ul{margin:12px 0 0;padding:0;list-style:none}
+.card li{font-size:13.5px;color:var(--ink-mid);padding:7px 0 7px 18px;position:relative;border-top:1px solid var(--line-soft);line-height:1.5}
+.card li:first-child{border-top:none}
+.card li::before{content:"\203A";position:absolute;left:2px;color:var(--accent);font-weight:800}
+.card.tealed li::before{color:var(--teal-ink)}
+.card li b{color:var(--ink);font-weight:600}
+
+/* locks grid */
+.locks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:920px){.locks{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){.locks{grid-template-columns:1fr}}
+.lock-item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.lock-item .lid{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--teal-ink);margin-bottom:5px}
+.lock-item h4{font-size:14.5px;font-weight:800;margin-bottom:5px}
+.lock-item p{margin:0;font-size:12.5px;color:var(--ink-mid);line-height:1.48}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px}
+table.spec th,table.spec td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+table.spec th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);background:var(--raise);font-weight:700}
+table.spec tr:last-child td{border-bottom:none}
+table.spec td b{color:var(--ink)}
+table.spec td{color:var(--ink-mid)}
+.pill-sm{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--vital-soft);color:var(--vital-ink)}
+.pill-sm.amber{background:var(--accent-soft);color:var(--accent-ink)}
+.pill-sm.teal{background:var(--teal-soft);color:var(--teal-ink)}
+
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:880px){.tl{grid-template-columns:1fr}}
+.tl-step{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;position:relative}
+.tl-step.now{border-color:var(--accent);background:linear-gradient(165deg,color-mix(in srgb,var(--accent-soft) 45%,var(--panel)),var(--panel))}
+.tl-step .st{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between}
+.tl-step h4{font-size:17px;font-weight:800;margin:8px 0 6px}
+.tl-step p{margin:0;font-size:13px;color:var(--ink-mid);line-height:1.52}
+.tl-step .gate{margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11px;color:var(--teal-ink);font-weight:600}
+
+/* callout */
+.explain{background:linear-gradient(160deg,var(--accent-soft),var(--panel));border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:16px;padding:22px 24px;margin-top:20px}
+.explain h3{font-size:18px;font-weight:800;margin-bottom:8px}
+.explain p{margin:0;font-size:14px;color:var(--ink-mid);line-height:1.6}
+.explain b{color:var(--ink)}
+
+/* footer */
+.footcta{padding:56px 0;text-align:center;border-bottom:1px solid var(--line)}
+.footcta h2{font-size:clamp(24px,3.8vw,38px);font-weight:900;letter-spacing:-.03em;max-width:26ch;margin:0 auto 18px}
+.footcta h2 .a{color:var(--accent)}
+.themetog{position:fixed;right:16px;bottom:16px;font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--ink-mid);padding:8px 12px;border-radius:10px;cursor:pointer;z-index:60;box-shadow:0 8px 22px -10px rgba(0,0,0,.3)}
+.themetog:hover{border-color:var(--accent);color:var(--accent-ink)}
+</style>
+<link rel="stylesheet" href="assets/site-theme.css">
+</head>
+<body>
+
+<div class="am-banner">
+  <span><i></i><b>3&times;3 AUDIT RATIFIED (#10854)</b> 9/9 Independent Lenses &middot; 4 Concrete Artifacts &middot; 12 Hard Security Locks &rarr; <a href="https://github.com/alphaonedev/ai-memory-mcp/issues/10854" target="_blank" rel="noopener">Read Full Audit Record</a></span>
+  <span class="am-banner-sep">|</span>
+  <span>Core Substrate &rarr; <a href="https://alphaonedev.github.io/ai-memory-mcp/">ai-memory-mcp</a> &middot; <a href="https://alphaonedev.github.io/ai-memory-mcp/ai-memory-speed-architecture.html">Speed-First Architecture (v1.0.5&ndash;v1.3.0)</a></span>
+</div>
+
+<div class="nav"><div class="nav-in">
+  <a class="brand" href="./">
+    <svg class="mk" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l9 5.2v9.6L12 22 3 16.8V7.2z" stroke="var(--accent)" stroke-width="1.5"/><circle cx="12" cy="12" r="2.4" fill="var(--accent)"/><path d="M12 9.6V4.5M12 14.4v5.1M14.4 12h5M4.9 12h5" stroke="var(--accent)" stroke-width="1.1"/></svg>
+    ai-memory <span class="sub">Cloud &amp; Metal</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#architecture">Architecture</a>
+    <a href="#defense">AI Cyber Defense</a>
+    <a href="#artifacts">4 Artifacts</a>
+    <a href="#sizing">Sizing &amp; Tests</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#legend">Legend</a>
+    <a class="keep nav-cta" href="https://github.com/alphaonedev/ai-memory-cloud" target="_blank" rel="noopener">GitHub Repo</a>
+  </nav>
+</div></div>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <div class="pill-row">
+      <a class="pill-top" href="https://github.com/alphaonedev/ai-memory-mcp/issues/10854" target="_blank" rel="noopener"><span class="d"></span>ACTIVE &middot; 3&times;3 RATIFIED &middot; LINUX ONLY</a>
+      <span class="pill-top teal">Distroless OCI &middot; AppArmor &middot; SELinux &middot; Bare-Metal MaaS &middot; K8s / OpenShift</span>
+    </div>
+    <h1 class="hero-h">Bulletproof Linux deployment schemes for <span class="a">ai-memory</span>.</h1>
+    <p class="hero-sub">
+      Engineered for the era of <b>autonomous AI NHI cyber attacks</b> and built to scale seamlessly from a <b>60-second developer container</b> to <b>Fortune 500 Kubernetes/OpenShift</b>, <b>air-gapped federal datacenters</b>, and <b>1 TB bare-metal AGI/ASI racks</b> &mdash; with <b>zero GPU required</b>, zero snowflake sprawl, and cryptographically verified supply chains.
+    </p>
+
+    <div class="rigor-strip">
+      <div class="rigor-head">
+        <span class="rigor-kicker">Executive Engineering Posture &mdash; 3&times;3 Adversarial Audit (#10854)</span>
+        <span class="rigor-note">Hybrid Split: Signed OCI built in ai-memory-mcp &middot; Operations &amp; MAC in ai-memory-cloud</span>
+      </div>
+      <div class="rigor-grid">
+        <div class="rcard">
+          <div class="rv">4 Artifacts</div>
+          <div class="rl">5-Year Maintainable Core</div>
+          <div class="rs">2 OCI images &middot; 2 Compose stacks &middot; 1 Dual-OS Ansible role &middot; 1 Helm chart</div>
+        </div>
+        <div class="rcard">
+          <div class="rv vital">0 GPU</div>
+          <div class="rl">Decoupled AI Topology</div>
+          <div class="rs">OpenRouter, cloud APIs, internal datacenter AI NHI, or built-in CPU</div>
+        </div>
+        <div class="rcard">
+          <div class="rv">Dual MAC</div>
+          <div class="rl">Kernel-Proven Enforcing</div>
+          <div class="rs">Ubuntu 24.04 AppArmor + RHEL 9 / Rocky 9 / Fedora SELinux</div>
+        </div>
+        <div class="rcard">
+          <div class="rv vital">PSS Restricted</div>
+          <div class="rl">K8s &amp; OpenShift Native</div>
+          <div class="rs">Distroless 65532:0, read-only rootfs, cap_drop ALL, Sigstore + SBOM</div>
+        </div>
+        <div class="rcard">
+          <div class="rv">$0/hr</div>
+          <div class="rl">7-Gate Ephemeral CI</div>
+          <div class="rs">Real-kernel KVM negative audit-log proofs + out-of-band TTL reaper</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-topos">
+      <div class="htopo">
+        <div class="ht-lbl"><span>Global Configuration Type 1</span><span>Single-Writer Block Storage</span></div>
+        <h2>singleton-cluster (SQLite + WAL)</h2>
+        <p>Turnkey local, edge, CI, and single-host agent-swarm deployment with <b>zero external database</b>. Runs <b>--profile full (106 MCP tools)</b>, Batman Mode (Forms 1&ndash;7), TLS-only bind, and a <b>60-second zero-to-proof bootstrap</b>.</p>
+        <div class="specs">
+          <span class="tag">Min: 1 vCPU &middot; 512 MB &middot; 2 GB SSD</span>
+          <span class="tag">Rec: 2 vCPU &middot; 2 GB &middot; 10&ndash;20 GB NVMe</span>
+          <span class="tag">K8s: StatefulSet (replicas: 1, RWO)</span>
+          <span class="tag">0 GPU</span>
+        </div>
+      </div>
+      <div class="htopo ef">
+        <div class="ht-lbl"><span>Global Configuration Type 2</span><span>Horizontally Scalable HA</span></div>
+        <h2>enterprise-fed (PG 19 + AGE 1.7 + pgvector)</h2>
+        <p>Full nine yards enterprise federation pairing Distroless <b>ai-memory</b> with published non-root <b>ai-memory-pg19</b> (zero AGE compilation), <b>asi-hard (32/32)</b>, Batman Mode, mTLS, 4-role separation, and <b>doctor 25/25</b> verification.</p>
+        <div class="specs">
+          <span class="tag">Min: 4 vCPU &middot; 4 GB &middot; 25 GB SSD</span>
+          <span class="tag">Rec: 8 vCPU &middot; 16 GB &middot; 100+ GB NVMe</span>
+          <span class="tag">K8s: Multi-Replica + CNPG Compatible</span>
+          <span class="tag">0 GPU</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-cta">
+      <a class="btn primary" href="#artifacts">Explore the 4 Concrete Artifacts</a>
+      <a class="btn teal" href="#defense">Inspect AI Cyber-Defense Stack</a>
+      <a class="btn ghost" href="https://alphaonedev.github.io/ai-memory-mcp/">Core ai-memory-mcp Site</a>
+      <a class="btn ghost" href="https://alphaonedev.github.io/ai-memory-mcp/ai-memory-speed-architecture.html">v1.2&ndash;v1.3 Speed Architecture</a>
+    </div>
+  </div>
+</header>
+
+<section id="architecture">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Full-Spectrum Deployment Topology</div>
+      <h2>One signed Rust binary. <span class="a">Four decoupled AI topologies.</span> Every Linux tier.</h2>
+      <p>Instead of brittle cloud snowflakes, <b>ai-memory-mcp</b> builds two cryptographically attested multi-arch OCI images, while <b>ai-memory-cloud</b> composes them across Docker/Podman, bare-metal Ansible MaaS, Kubernetes/OpenShift, and Linux cloud VMs. Select an AI wiring topology below to inspect live traffic and egress locks.</p>
+    </div>
+
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="stage-title">Interactive Animated Architecture &mdash; Select AI / LLM / Embedding Topology</span>
+        <div class="tabs" id="topo-tabs">
+          <button class="tab active" data-topo="t1" type="button">T1: All-External Cloud</button>
+          <button class="tab" data-topo="t2" type="button">T2: Hybrid CPU Embed</button>
+          <button class="tab" data-topo="t3" type="button">T3: Air-Gapped Datacenter</button>
+          <button class="tab" data-topo="t4" type="button">T4: Same-Rack AGI/ASI</button>
+        </div>
+      </div>
+
+      <svg class="arch" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated full-spectrum ai-memory deployment architecture">
+        <defs>
+          <marker id="arr-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--teal)"/>
+          </marker>
+          <marker id="arr-vital" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--vital)"/>
+          </marker>
+        </defs>
+
+        <!-- Zone 1: Supply Chain -->
+        <rect x="14" y="18" width="215" height="324" rx="14" fill="var(--dg-zone)" stroke="var(--dg-stroke)" stroke-width="1.2"/>
+        <text x="30" y="42" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent-ink)">1. SIGNED OCI CORE</text>
+        <text x="30" y="58" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">alphaonedev/ai-memory-mcp</text>
+
+        <rect x="28" y="76" width="187" height="96" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="40" y="98" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)">ai-memory (Distroless)</text>
+        <text x="40" y="116" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">amd64 + arm64 &middot; 65532:0</text>
+        <text x="40" y="132" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">0 shell &middot; RO rootfs &middot; CLI probe</text>
+        <text x="40" y="152" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)">Sigstore OIDC + SPDX SBOM</text>
+
+        <rect x="28" y="190" width="187" height="96" rx="10" fill="var(--panel)" stroke="var(--teal)" stroke-width="1.5"/>
+        <text x="40" y="212" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)">ai-memory-pg19</text>
+        <text x="40" y="230" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">PG 19 + AGE 1.7 + pgvector</text>
+        <text x="40" y="246" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">non-root &middot; mmap shm &middot; hostssl</text>
+        <text x="40" y="266" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--teal-ink)">CNPG Ready &middot; @sha256 Pin</text>
+
+        <text x="30" y="318" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">Offline Sigstore bundle +</text>
+        <text x="30" y="332" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">REGISTRY_PREFIX air-gap kit</text>
+
+        <!-- Arrows Zone 1 -> Zone 2 -->
+        <path d="M 229 124 L 278 124" stroke="var(--accent)" stroke-width="2.2" fill="none" class="flow-line" marker-end="url(#arr-gold)"/>
+        <path d="M 229 238 L 278 238" stroke="var(--teal)" stroke-width="2.2" fill="none" class="flow-line" marker-end="url(#arr-teal)"/>
+
+        <!-- Zone 2: Hardened Linux Runtime (ai-memory-cloud) -->
+        <rect x="284" y="18" width="386" height="324" rx="14" fill="var(--dg-zone)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="302" y="42" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent-ink)">2. HARDENED LINUX RUNTIME (ai-memory-cloud)</text>
+        <text x="302" y="58" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">Ubuntu 24.04 AppArmor Enforcing &middot; RHEL 9 / Rocky 9 / Fedora SELinux Enforcing</text>
+
+        <!-- Runtime Box -->
+        <rect x="302" y="76" width="350" height="84" rx="11" fill="var(--panel)" stroke="var(--dg-stroke)" stroke-width="1.3"/>
+        <text x="316" y="98" font-family="var(--disp)" font-size="14" font-weight="800" fill="var(--ink)">ai-memory Server + Curator (0 GPU)</text>
+        <text x="316" y="116" font-family="var(--mono)" font-size="10.5" fill="var(--ink-mid)">TLS :9077 &middot; --profile full (106 tools) &middot; Batman Forms 1&ndash;7</text>
+        <text x="316" y="134" font-family="var(--mono)" font-size="10" fill="var(--vital-ink)">RO Leaf Certs Only &middot; Zero /tmp &middot; ai_memory_t / AppArmor</text>
+        <circle cx="634" cy="96" r="4.5" fill="var(--vital)" class="pulse-dot"/>
+
+        <!-- Storage Split -->
+        <rect x="302" y="178" width="166" height="72" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.2"/>
+        <text x="314" y="198" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--accent-ink)">Type 1: singleton</text>
+        <text x="314" y="215" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">SQLite WAL &middot; RWO NVMe</text>
+        <text x="314" y="231" font-family="var(--mono)" font-size="10" fill="var(--ink-soft)">replicas: 1 &middot; 60s boot</text>
+
+        <rect x="486" y="178" width="166" height="72" rx="10" fill="var(--dg-teal-soft)" stroke="var(--teal)" stroke-width="1.2"/>
+        <text x="498" y="198" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--teal-ink)">Type 2: enterprise-fed</text>
+        <text x="498" y="215" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">PG 19 hostssl &middot; 4-role</text>
+        <text x="498" y="231" font-family="var(--mono)" font-size="10" fill="var(--teal-ink)">postgresql_t &middot; doctor 25/25</text>
+
+        <!-- Internal MAC barrier line -->
+        <line x1="385" y1="160" x2="385" y2="178" stroke="var(--accent)" stroke-width="1.8"/>
+        <line x1="569" y1="160" x2="569" y2="178" stroke="var(--teal)" stroke-width="1.8" class="flow-line"/>
+
+        <!-- Delivery Targets Strip -->
+        <rect x="302" y="266" width="350" height="60" rx="10" fill="var(--raise)" stroke="var(--line)" stroke-width="1.2"/>
+        <text x="316" y="286" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--ink)">4 DELIVERY SURFACES (ZERO SNOWFLAKES)</text>
+        <text x="316" y="304" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">Docker/Podman Compose &middot; Ansible MaaS (Bare Metal)</text>
+        <text x="316" y="318" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)">K8s / OpenShift Helm &middot; Any Linux Cloud VM (AWS/GCP/Azure/DO)</text>
+
+        <!-- Dynamic Arrows Zone 2 <-> Zone 3 -->
+        <path id="wire-main" d="M 670 105 L 748 85" stroke="var(--accent)" stroke-width="2.4" fill="none" class="flow-line" marker-end="url(#arr-gold)" marker-start="url(#arr-gold)"/>
+        <path id="wire-backend" d="M 670 124 L 748 182" stroke="var(--teal)" stroke-width="2.2" fill="none" class="flow-line" marker-end="url(#arr-teal)"/>
+        <path id="wire-embed" d="M 670 142 L 748 278" stroke="var(--vital)" stroke-width="2.2" fill="none" class="flow-line" marker-end="url(#arr-vital)"/>
+
+        <!-- Zone 3: Decoupled 3-Role AI / LLM / Embedding Plane -->
+        <rect x="754" y="18" width="272" height="324" rx="14" fill="var(--dg-zone)" stroke="var(--dg-stroke)" stroke-width="1.2"/>
+        <text x="770" y="42" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--teal-ink)" id="z3-title">3. EXTERNAL CLOUD AI PLANE</text>
+
+        <rect x="770" y="58" width="240" height="74" rx="10" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.3"/>
+        <text x="782" y="79" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 1: Main AI NHI / Agents</text>
+        <text x="782" y="97" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r1-line1">Claude, Gemini, Grok, Codex, OpenClaw</text>
+        <text x="782" y="114" font-family="var(--mono)" font-size="10" fill="var(--accent-ink)" id="r1-line2">Inbound MCP / TLS :9077 + Ed25519 PoP</text>
+
+        <rect x="770" y="148" width="240" height="74" rx="10" fill="var(--panel)" stroke="var(--teal)" stroke-width="1.3"/>
+        <text x="782" y="169" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 2: Backend / Curator LLM</text>
+        <text x="782" y="187" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r2-line1">OpenRouter / OpenAI-Compatible API</text>
+        <text x="782" y="204" font-family="var(--mono)" font-size="10" fill="var(--teal-ink)" id="r2-line2">Outbound HTTPS :443 (allowlisted)</text>
+
+        <rect x="770" y="238" width="240" height="84" rx="10" fill="var(--panel)" stroke="var(--vital)" stroke-width="1.3"/>
+        <text x="782" y="259" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Role 3: Embedding Engine</text>
+        <text x="782" y="277" font-family="var(--mono)" font-size="10" fill="var(--ink-mid)" id="r3-line1">Cloud /v1/embeddings or Local CPU</text>
+        <text x="782" y="294" font-family="var(--mono)" font-size="10" fill="var(--vital-ink)" id="r3-line2">0 GPU in ai-memory &middot; /data/cache</text>
+        <text x="782" y="310" font-family="var(--mono)" font-size="9.5" fill="var(--ink-soft)" id="r3-line3">Egress: Allowlisted HTTPS :443 only</text>
+      </svg>
+
+      <div class="stage-caption">
+        <div id="topo-desc"><b>T1 (All-External Cloud):</b> Zero local GPUs required. Agents connect over TLS :9077 while optional curator reflection and remote embeddings route to OpenRouter or cloud OpenAI-compatible gateways over allowlisted :443 egress.</div>
+        <span class="stage-badge" id="topo-badge">EGRESS: ALLOWLISTED :443</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="defense">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Autonomous AI NHI Cyber-Attack Defense</div>
+      <h2>Machine-speed containment against <span class="a">autonomous AI attackers</span>.</h2>
+      <p>Autonomous AI attackers probe, chain exploits, poison memory, and attempt lateral pivots in milliseconds &mdash; faster than any human SOC can react. Every <b>ai-memory-cloud</b> deployment enforces verifiable kernel, container, supply-chain, and application defenses <b>fail-closed</b>. Click any attack vector below to inspect where it terminates.</p>
+    </div>
+
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="stage-title">Interactive Threat-Stop Visualizer &mdash; Test an Autonomous AI Attack Vector</span>
+        <div class="tabs" id="atk-tabs">
+          <button class="tab active teal-tab" data-atk="shell" type="button">Shell / RCE Pivot</button>
+          <button class="tab" data-atk="keys" type="button">Cross-Domain Key Theft</button>
+          <button class="tab" data-atk="tmp" type="button">/tmp &amp; /dev/shm Staging</button>
+          <button class="tab" data-atk="supply" type="button">Unsigned Image / Downgrade</button>
+          <button class="tab" data-atk="poison" type="button">Viral Memory Poisoning</button>
+        </div>
+      </div>
+
+      <svg class="arch" viewBox="0 0 1040 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Autonomous AI cyber-attack defense layers diagram">
+        <!-- Attacker node -->
+        <rect x="16" y="68" width="150" height="104" rx="12" fill="var(--dg-bad-soft)" stroke="var(--critical)" stroke-width="1.6"/>
+        <text x="30" y="94" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--critical)">AI NHI ATTACKER</text>
+        <text x="30" y="114" font-family="var(--disp)" font-size="13.5" font-weight="800" fill="var(--ink)" id="atk-name">Shell / RCE Pivot</text>
+        <text x="30" y="134" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)" id="atk-cmd">execve("/bin/sh")</text>
+        <text x="30" y="152" font-family="var(--mono)" font-size="9.5" fill="var(--critical)" font-weight="700">Machine-Speed Probe</text>
+
+        <!-- 5 Defense Layers -->
+        <g id="shield-1">
+          <rect x="210" y="34" width="142" height="172" rx="12" fill="var(--panel)" stroke="var(--dg-stroke)" stroke-width="1.4"/>
+          <text x="224" y="58" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--accent-ink)">SHIELD 1</text>
+          <text x="224" y="78" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Supply Chain</text>
+          <text x="224" y="98" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">@sha256: FROM</text>
+          <text x="224" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Sigstore OIDC</text>
+          <text x="224" y="130" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">SPDX SBOM</text>
+          <text x="224" y="146" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Distroless Only</text>
+          <text x="224" y="186" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)" id="s1-stat">ARMED</text>
+        </g>
+
+        <g id="shield-2">
+          <rect x="372" y="34" width="142" height="172" rx="12" fill="var(--panel)" stroke="var(--dg-stroke)" stroke-width="1.4"/>
+          <text x="386" y="58" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--accent-ink)">SHIELD 2</text>
+          <text x="386" y="78" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">OCI Sandbox</text>
+          <text x="386" y="98" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">0 shell / 0 curl</text>
+          <text x="386" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">RO rootfs</text>
+          <text x="386" y="130" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">cap_drop: ALL</text>
+          <text x="386" y="146" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">USER 65532:0</text>
+          <text x="386" y="186" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)" id="s2-stat">STOPPED HERE</text>
+        </g>
+
+        <g id="shield-3">
+          <rect x="534" y="34" width="152" height="172" rx="12" fill="var(--panel)" stroke="var(--teal)" stroke-width="1.4"/>
+          <text x="548" y="58" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--teal-ink)">SHIELD 3</text>
+          <text x="548" y="78" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Kernel MAC</text>
+          <text x="548" y="98" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Ubuntu AppArmor</text>
+          <text x="548" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">RHEL/Fed SELinux</text>
+          <text x="548" y="130" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">ai_memory_t != pg</text>
+          <text x="548" y="146" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Podman udica :Z/:z</text>
+          <text x="548" y="186" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)" id="s3-stat">KERNEL BACKSTOP</text>
+        </g>
+
+        <g id="shield-4">
+          <rect x="706" y="34" width="148" height="172" rx="12" fill="var(--panel)" stroke="var(--dg-stroke)" stroke-width="1.4"/>
+          <text x="720" y="58" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--accent-ink)">SHIELD 4 (v1.2)</text>
+          <text x="720" y="78" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">HW Enclave</text>
+          <text x="720" y="98" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">SEV-SNP / TDX</text>
+          <text x="720" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Kata-CC / Nitro</text>
+          <text x="720" y="130" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">KBS / RA-TLS keys</text>
+          <text x="720" y="146" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">dm-verity rootfs</text>
+          <text x="720" y="186" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--ink-soft)" id="s4-stat">v1.2.0 LOCK</text>
+        </g>
+
+        <g id="shield-5">
+          <rect x="874" y="34" width="150" height="172" rx="12" fill="var(--dg-teal-soft)" stroke="var(--teal)" stroke-width="1.5"/>
+          <text x="888" y="58" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--teal-ink)">SHIELD 5</text>
+          <text x="888" y="78" font-family="var(--disp)" font-size="13" font-weight="800" fill="var(--ink)">Memory Immune</text>
+          <text x="888" y="98" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">asi-hard (32/32)</text>
+          <text x="888" y="114" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Batman Forms 1&ndash;7</text>
+          <text x="888" y="130" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">PQC + Taint (#10838)</text>
+          <text x="888" y="146" font-family="var(--mono)" font-size="9.5" fill="var(--ink-mid)">Rewind + Kill-Switch</text>
+          <text x="888" y="186" font-family="var(--mono)" font-size="10" font-weight="700" fill="var(--vital-ink)" id="s5-stat">ACTIVE</text>
+        </g>
+
+        <!-- Attack Beam -->
+        <line id="atk-beam" x1="166" y1="120" x2="372" y2="120" stroke="var(--critical)" stroke-width="3" class="flow-line fast"/>
+        <circle id="atk-stop" cx="372" cy="120" r="8" fill="var(--critical)"/>
+        <text id="atk-stop-x" x="372" y="124" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="800" fill="#fff">X</text>
+      </svg>
+
+      <div class="stage-caption">
+        <div id="atk-desc"><b>Blocked at Shield 2 + Shield 3:</b> Distroless ships zero <code>/bin/sh</code>, <code>bash</code>, <code>curl</code>, or package managers, while read-only rootfs + AppArmor/SELinux Enforcing deny binary execution at the Linux kernel level.</div>
+        <span class="stage-badge crit" id="atk-badge">VERDICT: KERNEL / SANDBOX DENIED</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="artifacts">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Ratified 3&times;3 Concrete Scope</div>
+      <h2>Four concrete artifacts. <span class="a">Twelve non-negotiable locks.</span> Zero security theater.</h2>
+      <p>A 9-voter adversarial audit unanimously rejected sprawling 4-cloud Packer AMI bakeries and custom CNI/SPIRE distros that rot within 60 days. Instead, <b>ai-memory-cloud</b> hardens <b>four lean, 5-year-maintainable artifacts</b> that plug cleanly into every major enterprise and federal Linux environment.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="kicker"><span>Artifact 1 &middot; ai-memory-mcp</span><span>Post-Jan-2 Firewall</span></div>
+        <h3>2 Signed Multi-Arch OCI Images</h3>
+        <p>Single-repo OIDC Sigstore provenance + SPDX SBOM built natively on <code>amd64</code> &amp; <code>arm64</code> runners (zero QEMU emulation).</p>
+        <ul>
+          <li><b>ghcr.io/alphaonedev/ai-memory:&lt;ver&gt;</b> &mdash; Distroless Debian 12, numeric <code>USER 65532:0</code>, <code>2770</code> setgid dirs, <code>@sha256:</code> pinned <code>FROM</code>, native shell-free mTLS CLI probe, offline Sigstore bundle.</li>
+          <li><b>ghcr.io/alphaonedev/ai-memory-pg19:&lt;ver&gt;</b> &mdash; PG 19.0 + pinned AGE 1.7.0 + pgvector 1.0.0, non-root (<code>cap_drop: ALL</code>, CNPG-compatible), <code>dynamic_shared_memory_type=mmap</code> (zero <code>/dev/shm</code>), <code>hostssl</code> healthcheck.</li>
+        </ul>
+      </div>
+
+      <div class="card tealed">
+        <div class="kicker"><span>Artifact 2 &middot; ai-memory-cloud</span><span>CaaS &middot; 60s Bootstrap</span></div>
+        <h3>2 Zero-Clone Turnkey Compose Stacks</h3>
+        <p>Both Global Configuration Types ship with <b>--profile full</b> parity, Batman Mode Forms 1&ndash;7, pinned <code>@sha256:</code> digests, and 0-GPU T1&ndash;T4 <code>.env</code> wiring.</p>
+        <ul>
+          <li><b>compose/singleton-cluster/</b> &mdash; SQLite + WAL (<code>SYNCHRONOUS=FULL</code>), 60-second bootstrap printing copy-paste MCP client config, <code>aimem &rarr; 65532:0</code> upgrade helper.</li>
+          <li><b>compose/enterprise-fed/</b> &mdash; Full 9 yards (<code>asi-hard</code> 32/32, 4-role separation, mTLS, <code>doctor 25/25</code>), <b>RO-only runtime leaf certs</b> (CA/operator private keys isolated), air-gap <code>REGISTRY_PREFIX</code> + <code>SSL_CERT_FILE</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card tealed">
+        <div class="kicker"><span>Artifact 3 &middot; ai-memory-cloud</span><span>MaaS + Cloud Linux VMs</span></div>
+        <h3>1 Hardened Dual-OS Ansible Role</h3>
+        <p>Write Linux hardening <b>once</b> &mdash; runs identically on <b>bare-metal datacenter racks (MaaS)</b> and any vanilla <b>AWS, GCP, Azure, or DigitalOcean</b> Linux VM with zero Packer AMI rot.</p>
+        <ul>
+          <li><b>Ubuntu 24.04 LTS</b> &mdash; AppArmor Enforcing (<code>ai-memory</code> + in-process SQLite WAL <code>rwkm</code>, PG 19 + AGE, Docker profiles), CIS L1, UFW, LUKS2 NVMe.</li>
+          <li><b>RHEL 9 / Rocky 9 LTS &amp; Fedora</b> &mdash; SELinux Enforcing (upstream <code>postgresql_t</code> + <code>lib_t</code> on <code>age.so</code>/<code>vector.so</code>, traced <code>ai_memory_t</code>, Podman <code>udica</code> <code>.cil</code>, <code>:Z</code> private / <code>:z</code> shared), <code>firewalld</code>, <code>auditd</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="kicker"><span>Artifact 4 &middot; ai-memory-cloud</span><span>Post-v1.1.0 GA</span></div>
+        <h3>1 Clean Enterprise Helm Chart</h3>
+        <p>Plugs cleanly into your existing <b>EKS, GKE, AKS, OpenShift, Vault, Kyverno, Cilium, or SPIRE</b> cluster without forcing a proprietary CNI or secrets stack.</p>
+        <ul>
+          <li><b>PSS restricted + OpenShift restricted-v2</b> out of the box (<code>65532:0</code>, <code>2770</code>, <code>umask 0007</code>, embedder cache on <code>/data/cache</code> PVC, native mTLS CLI <code>exec</code> probe).</li>
+          <li><b>Opt-in SPO MAC hooks</b> (never crash-loops managed K8s nodes), <code>NetworkPolicy</code>, CloudNativePG parity, and clean upgrade path to <code>v1.2.0</code> <b>Kata-CC / SEV-SNP / TDX</b> enclaves.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="explain" style="margin-top:26px">
+      <h3>Top-5 Global End-User-Base Cap &amp; Anti-Sprawl Governance Rule</h3>
+      <p><b>Zero mission creep.</b> <code>ai-memory-cloud</code> intentionally caps support to only the <b>5 largest Linux deployment frameworks by global enterprise, government, and developer end-user base</b> (never exceeding 10 total surfaces): <b>(1) Docker / OCI Distroless + Compose</b>, <b>(2) Podman Rootless OCI</b>, <b>(3) Kubernetes + Helm (EKS / GKE / AKS / OpenShift)</b>, <b>(4) Ubuntu 24.04 LTS (AppArmor) + RHEL 9 / Rocky 9 LTS (SELinux)</b>, and <b>(5) Ansible (Bare-Metal MaaS + any Cloud Linux VM)</b>. Every future net addition requires proven global end-user mass and triggers an explicit <b>net subtraction or net replacement</b> review so the stack stays razor-sharp and 100% maintained forever.</p>
+    </div>
+
+    <div style="margin-top:34px">
+      <div class="eyebrow" style="margin-bottom:14px">12 Mandatory 3&times;3 Audit Locks (Non-Negotiable)</div>
+      <div class="locks">
+        <div class="lock-item"><div class="lid">LOCK 01</div><h4>PG 19 Zero-/dev/shm</h4><p>Pin <code>dynamic_shared_memory_type=mmap</code> + disk sockets + non-root CNPG-compatible PG 19 proven under HNSW load.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 02</div><h4>Runtime Key Isolation</h4><p>Operator/CA private keys stay init/KMS-only (<code>0700</code>); runtime pods mount only RO leaf certs &amp; public keys.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 03</div><h4>Immutable Air-Gap Chain</h4><p>Pin every <code>FROM</code> by <code>@sha256:</code>, attest merged OCI index digest (Sigstore + SPDX SBOM), ship offline bundle + <code>REGISTRY_PREFIX</code>.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 04</div><h4>OpenShift 65532:0 Setgid</h4><p>Numeric <code>USER 65532:0</code>, <code>2770</code> dirs, <code>umask 0007</code>, embedder cache off <code>$HOME</code>/<code>/tmp</code>, plus <code>aimem</code> upgrade helper.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 05</div><h4>Native mTLS CLI Probe</h4><p>Shell-free native CLI probe mandatory before Distroless cutover (solves Kubelet <code>httpGet</code> mTLS limitation).</p></div>
+        <div class="lock-item"><div class="lid">LOCK 06</div><h4>5-Year LTS OS Lineup</h4><p>Ubuntu 24.04 LTS (AppArmor) + RHEL 9 / Rocky 9 LTS (SELinux &amp; official DISA-STIG lineage) + Fedora parity.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 07</div><h4>Exact Kernel MAC Rules</h4><p><code>lib_t</code> on <code>age.so</code>/<code>vector.so</code>, SQLite WAL <code>rwkm</code>/<code>map</code>, unified binary path, Podman <code>:Z</code> private vs <code>:z</code> shared.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 08</div><h4>Real-Kernel Gate 4 CI</h4><p>Test SELinux on a real RHEL/Rocky/Fedora KVM VM (never Ubuntu kernel), matching real <code>apparmor="DENIED"</code> / <code>avc: denied</code> logs.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 09</div><h4>Honest FIPS Disclosure</h4><p>Disclose non-FIPS <code>ring</code>/Debian in v1.0.5 explicitly; reserve dedicated <code>aws-lc-fips</code> + UBI 9 track post-v1.2.4.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 10</div><h4>v1.2 Enclave &amp; v1.3 MaaS</h4><p>v1.2 enclaves gate on KBS/RA-TLS key release + <code>dm-verity</code>; v1.3 reserves bare-metal hugepages/NUMA/SIMD MaaS profile.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 11</div><h4>Post-Jan-2 Firewall</h4><p>Zero #10854 PRs touch <code>ai-memory-mcp</code> until v1.0.5 tags AND v1.1.0 clears Jan 2 Go/No-Go; prune legacy compose/Dockerfiles.</p></div>
+        <div class="lock-item"><div class="lid">LOCK 12</div><h4>Out-of-Band $0/hr Reaper</h4><p>Cloud-side 2h TTL auto-destroy surviving GHA <code>SIGKILL</code> + weekly automated CVE rebuild &amp; <code>@sha256:</code> PRs.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sizing">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Resource Sizing &amp; 7-Gate Verification</div>
+      <h2>Zero GPU required. <span class="a">Proven at $0/hr idle cost.</span></h2>
+      <p>Every deployment tier runs 100% on CPU (0 VRAM) and is verified by one unified Python harness (<code>deploy_verify.py</code>) across local Docker/Podman/KVM ($0.00) and short 30&ndash;60 minute ephemeral cloud bursts with zero NAT Gateways and guaranteed <b>$0.00/hr</b> teardown.</p>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="spec">
+        <thead>
+          <tr>
+            <th>Deployment Profile / Tier</th>
+            <th>Minimum (Dev / Demo / Edge)</th>
+            <th>Recommended (Prod / Swarm)</th>
+            <th>Persistent Block Disk (Zero tmpfs)</th>
+            <th>GPU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>singleton-cluster</b> (SQLite + WAL + Curator)</td>
+            <td>1 vCPU &middot; 512 MB RAM <i>(1 GB w/ CPU embed)</i></td>
+            <td>2 vCPU &middot; 2 GB RAM</td>
+            <td>2 GB min / 10&ndash;20 GB NVMe (<code>RWO</code>)</td>
+            <td><span class="pill-sm">0 GPU</span></td>
+          </tr>
+          <tr>
+            <td><b>enterprise-fed</b> &mdash; ai-memory App (per replica)</td>
+            <td>1 vCPU &middot; 512 MB&ndash;1 GB RAM</td>
+            <td>2&ndash;4 vCPU &middot; 2&ndash;4 GB RAM</td>
+            <td>1 GB min / 5&ndash;10 GB SSD</td>
+            <td><span class="pill-sm">0 GPU</span></td>
+          </tr>
+          <tr>
+            <td><b>enterprise-fed</b> &mdash; ai-memory-pg19 (PG 19 + AGE + pgvector)</td>
+            <td>2 vCPU &middot; 2 GB RAM</td>
+            <td>4&ndash;8 vCPU &middot; 8&ndash;16 GB RAM</td>
+            <td>20 GB min / 100+ GB NVMe (3k+ IOPS, LUKS2)</td>
+            <td><span class="pill-sm">0 GPU</span></td>
+          </tr>
+          <tr>
+            <td><b>Combined enterprise-fed Stack</b> (Single Host / VM)</td>
+            <td><b>4 vCPU &middot; 4 GB RAM</b></td>
+            <td><b>8 vCPU &middot; 16 GB RAM</b></td>
+            <td><b>25 GB min / 100+ GB NVMe</b></td>
+            <td><span class="pill-sm">0 GPU</span></td>
+          </tr>
+          <tr>
+            <td><b>v1.3.0 Hyperscale Bare-Metal MaaS</b> (20M&ndash;60M HNSW)</td>
+            <td>64 GB RAM Bare Metal</td>
+            <td>1 TB RAM Rack-Local (NUMA + 1 GB Hugepages)</td>
+            <td>LUKS2 NVMe RAID</td>
+            <td><span class="pill-sm amber">Co-Located AI</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3" style="margin-top:18px">
+      <div class="card">
+        <div class="kicker"><span>Local &amp; KVM CI</span><span>$0.00 / Run</span></div>
+        <h3>90% Local Clean-Room Proof</h3>
+        <p>Runs Gates 1&ndash;6 on owned metal, GitHub <code>ubuntu-latest</code> + <code>ubuntu-24.04-arm</code>, local Docker/Podman, and nested KVM RHEL/Fedora VMs for real kernel SELinux audit-log proofs.</p>
+      </div>
+      <div class="card tealed">
+        <div class="kicker"><span>Artifacts 1&ndash;3 Smoke</span><span>&le; $15&ndash;$25 Cap</span></div>
+        <h3>Ephemeral DO + AWS Verification</h3>
+        <p>30&ndash;60 min live Linux VM bursts ($0.20&ndash;$0.80/run) verifying Ubuntu AppArmor + RHEL/Fedora SELinux, <code>doctor 25/25</code>, zero <code>/tmp</code>, and post-destroy zero-resource checks.</p>
+      </div>
+      <div class="card">
+        <div class="kicker"><span>Artifact 4 Helm &amp; v1.2</span><span>&le; $50 Cap</span></div>
+        <h3>K8s &amp; Confidential Enclaves</h3>
+        <p>Short ephemeral EKS/GKE/AKS/OpenShift &amp; SEV-SNP/TDX bursts guarded by zero NAT Gateways and an out-of-band cloud 2h TTL reaper surviving CI kills.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Concrete Execution Timeline &mdash; Aligned With #10851 Option B</div>
+      <h2>Ship fast without risking <span class="a">the 2027 AGI/ASI moonshot</span>.</h2>
+      <p>Protected by a strict <b>One-Way Post-Jan-2 Firewall</b>: core engineering on <code>f2</code> ships <code>v1.0.5</code> and clears the <code>v1.1.0</code> Jan 2 Go/No-Go gate untouched, while the parallel <code>binary2029</code> lane builds <b>ai-memory-cloud</b> cleanly out of the gate.</p>
+    </div>
+
+    <div class="tl">
+      <div class="tl-step">
+        <div class="st"><span>Stage 0</span><span>Dec 27&ndash;28, 2026</span></div>
+        <h4>v1.0.5 Patch 5 Core GA</h4>
+        <p>Ship <code>v1.0.5</code> across all 7 channels &amp; 14 crates with zero delay on <code>f2</code> (#10830).</p>
+        <div class="gate">Gate: Signed v1.0.5 tag + 24h DO V&amp;V soak</div>
+      </div>
+      <div class="tl-step now">
+        <div class="st"><span>Stage 1 &middot; ACTIVE</span><span>Dec 28 &ndash; Jan 3</span></div>
+        <h4>Compose + Dual-OS Ansible MAC</h4>
+        <p>Ship Artifacts 2 &amp; 3 in <code>ai-memory-cloud</code>: <code>singleton-cluster</code> &amp; <code>enterprise-fed</code> Compose, Ubuntu AppArmor + RHEL/Rocky/Fedora SELinux Ansible role, and 7-gate <code>deploy_verify.py</code>.</p>
+        <div class="gate">Gate: Real-kernel KVM negative audit-log CI (&le;$15)</div>
+      </div>
+      <div class="tl-step">
+        <div class="st"><span>Stage 2</span><span>Jan 4 &ndash; Jan 8, 2027</span></div>
+        <h4>Distroless + PG 19 Multi-Arch OCI</h4>
+        <p>After Jan 2 <code>v1.1.0</code> Go/No-Go: land Artifact 1 in <code>ai-memory-mcp</code> &mdash; native mTLS CLI probe, <code>65532:0</code>, <code>@sha256:</code> pins, native <code>amd64/arm64</code> Distroless &amp; non-root PG 19 (<code>mmap</code> shm), merged-index Sigstore + SBOM.</p>
+        <div class="gate">Gate: Distroless-only production cutover at v1.1.0</div>
+      </div>
+      <div class="tl-step">
+        <div class="st"><span>Stage 3</span><span>Jan 11 &ndash; Jan 16, 2027</span></div>
+        <h4>Enterprise Helm Chart (v1.1.x)</h4>
+        <p>Ship Artifact 4: K8s <code>PSS restricted</code> + OpenShift <code>restricted-v2</code> Helm chart with opt-in SPO AppArmor/SELinux, CNPG parity, and KMS/Kyverno hooks.</p>
+        <div class="gate">Gate: Multi-cloud K8s + OpenShift CI (&le;$25)</div>
+      </div>
+      <div class="tl-step">
+        <div class="st"><span>Stage 4</span><span>Late Jan &ndash; Mar 22, 2027</span></div>
+        <h4>Enclaves + 30-Day Red Team</h4>
+        <p><code>v1.2.0</code> SEV-SNP/TDX/Kata-CC with <b>KBS/RA-TLS attested key release + dm-verity</b> + Cloud-Max-Physics sidecar <code>L0</code>, hammered by the non-compressible 30-day Red Team (#10847).</p>
+        <div class="gate">Gate: Zero open P0/P1 &rarr; v1.2.4 Diamond GA</div>
+      </div>
+      <div class="tl-step">
+        <div class="st"><span>Stage 5</span><span>Apr 2027 (v1.3.0)</span></div>
+        <h4>1 TB Bare-Metal MaaS Rack</h4>
+        <p>Dedicated bare-metal MaaS Ansible profile (<code>mlock</code>, 1 GB hugepages, NUMA, runtime AVX2/AVX-512/NEON) for 20M&ndash;60M hot in-RAM HNSW beside rack-local AGI/ASI.</p>
+        <div class="gate">Gate: Verified rack benchmark (#10851 Milestone #17)</div>
+      </div>
+    </div>
+
+    <div class="explain">
+      <h3>Cloud Physics Reality Check</h3>
+      <p><b>Public cloud can never beat bare-metal same-rack speed of light</b>, and we refuse to pretend otherwise. Instead, our architecture maximizes both worlds: on public cloud, <b>Same-AZ Placement Groups + in-VM/sidecar L0 (v1.2.0)</b> keep local agent cognition at microsecond speed while draining asynchronously to regional PG 19 &amp; witnesses; on bare-metal datacenters (MaaS), the <b>exact same Ansible &amp; Distroless lineage</b> unlocks 1 TB rack-local AGI/ASI memory.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="legend">
+  <div class="wrap">
+    <div class="sec-h">
+      <div class="eyebrow">Executive Reference</div>
+      <h2>Acronym, Service Type &amp; Security <span class="a">Legend</span>.</h2>
+    </div>
+    <div class="tbl-wrap">
+      <table class="spec">
+        <thead>
+          <tr><th>Term / Acronym</th><th>Plain-English Definition</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>MaaS / CaaS</b></td><td><b>Metal-as-a-Service</b> (bare-metal Linux servers via Ansible) &middot; <b>Container-as-a-Service</b> (Docker / Podman / Quadlet Compose).</td></tr>
+          <tr><td><b>OCI / Distroless</b></td><td><b>Open Container Initiative</b> multi-arch Linux image &middot; Minimal Debian 12 runtime (<code>65532:0</code>, zero shell/<code>apt</code>/<code>curl</code>).</td></tr>
+          <tr><td><b>MAC / AppArmor / SELinux</b></td><td><b>Mandatory Access Control</b> &mdash; Linux kernel enforcement blocking unauthorized syscalls/files even if a process is compromised. Ubuntu uses <b>AppArmor</b>; RHEL/Rocky/Fedora use <b>SELinux</b> (Type Enforcement + sVirt MCS <code>:Z</code>/<code>:z</code> + Podman <code>udica</code>).</td></tr>
+          <tr><td><b>PSS / SCC / SPO</b></td><td>Kubernetes <b>Pod Security Standards (<code>restricted</code>)</b> &middot; OpenShift <b>Security Context Constraints (<code>restricted-v2</code>)</b> &middot; <b>Security Profiles Operator</b> (distributes AppArmor/SELinux profiles cluster-wide).</td></tr>
+          <tr><td><b>Sigstore / SLSA / SBOM</b></td><td>Cryptographic OIDC build provenance, Software Bill of Materials, and offline air-gap verification bundles checked by <code>gh attestation verify</code> or Kyverno.</td></tr>
+          <tr><td><b>SEV-SNP / TDX / Kata-CC / KBS</b></td><td>Hardware <b>Confidential Computing</b> encrypted RAM + <b>Key Broker Service / RA-TLS</b> attested key release + <code>dm-verity</code> rootfs integrity (<code>v1.2.0</code>).</td></tr>
+          <tr><td><b>PG 19 / AGE / pgvector / CNPG</b></td><td>Certified <b>PostgreSQL 19.0 + Apache AGE 1.7.0 + pgvector 1.0.0</b> (<code>mmap</code> shared memory, <code>hostssl</code>, <b>CloudNativePG</b> compatible).</td></tr>
+          <tr><td><b>T1 / T2 / T3 / T4</b></td><td><b>4 Decoupled AI Wiring Topologies (0 GPU in ai-memory):</b> T1 External Cloud (OpenRouter) &middot; T2 Hybrid (Local CPU embed + External LLM) &middot; T3 Air-Gapped Internal Datacenter API &middot; T4 Same-Server / Same-Rack Co-Location.</td></tr>
+          <tr><td><b>asi-hard / Batman Mode / PQC</b></td><td><code>ai-memory</code>&rsquo;s 32/32 pinned security posture, Forms 1&ndash;7 operator-signed rules &amp; kill-switch, and Post-Quantum Cryptography (<code>#10521</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="footcta">
+  <div class="wrap">
+    <h2>One Rust binary. <span class="a">Bulletproof Linux</span> everywhere.</h2>
+    <div class="hero-cta" style="justify-content:center">
+      <a class="btn primary" href="https://github.com/alphaonedev/ai-memory-cloud" target="_blank" rel="noopener">View alphaonedev/ai-memory-cloud</a>
+      <a class="btn teal" href="https://github.com/alphaonedev/ai-memory-mcp/issues/10854" target="_blank" rel="noopener">Full 3&times;3 Spec (#10854)</a>
+      <a class="btn ghost" href="https://alphaonedev.github.io/ai-memory-mcp/">ai-memory-mcp Home</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="am-legal">
+    <div class="am-legal-head">
+      <span class="am-legal-title">Legal &amp; Disclosures</span>
+      <a class="am-license-pill" href="https://github.com/alphaonedev/ai-memory-cloud/blob/main/LICENSE"><span class="am-dot"></span>Open Source &middot; Apache License 2.0</a>
+    </div>
+    <div class="am-legal-grid">
+      <div class="am-legal-col">
+        <h5>1. Copyright, Open-Source License &amp; "AS IS" Disclaimer (Apache-2.0 &sect;7)</h5>
+        <p>&copy; 2026 AlphaOne LLC. All rights reserved. ai-memory and ai-memory-cloud are open-source software maintained by AlphaOne LLC under the Apache License, Version 2.0. All software, deployment manifests, MAC policies, and documentation are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind to the fullest extent permitted by law.</p>
+      </div>
+      <div class="am-legal-col">
+        <h5>2. Security, Cryptography, FIPS Disclosure &amp; Operator Responsibility</h5>
+        <p>No software or security control is impenetrable. Kernel MAC policies, container hardening, and cryptographic controls operate only when properly deployed and maintained by the operator. Current v1.0.x builds use non-FIPS Rust/Debian crypto primitives (explicit non-FIPS disclosure; a dedicated FIPS 140-3 track is scoped separately post-v1.2.4). References to DISA-STIG, CIS, NIST, or enterprise/federal environments describe engineering design targets only &mdash; not third-party accreditation or certification.</p>
+      </div>
+      <div class="am-legal-col">
+        <h5>3. Forward-Looking Roadmaps &amp; Third-Party Trademarks</h5>
+        <p>Roadmap timelines (v1.0.5&ndash;v1.3.0) are engineering plans subject to change without notice. All third-party product names (Linux, Ubuntu, Red Hat, Fedora, PostgreSQL, Apache AGE, SQLite, Kubernetes, OpenShift, Docker, Podman, Ansible, AWS, Google Cloud, Microsoft Azure, DigitalOcean) belong to their respective owners and imply no endorsement or affiliation.</p>
+      </div>
+    </div>
+    <div class="am-legal-foot">
+      <span><b>AlphaOne LLC</b> &middot; &copy; 2026. All rights reserved.</span>
+      <span class="am-legal-links">
+        <b>ai-memory-cloud &middot; Apache-2.0</b>
+        &middot; <a href="https://github.com/alphaonedev/ai-memory-cloud/blob/main/LICENSE">LICENSE</a>
+        &middot; <a href="https://github.com/alphaonedev/ai-memory-mcp/blob/main/SECURITY.md">SECURITY.md</a>
+        &middot; <a href="https://alphaonedev.github.io/ai-memory-mcp/">ai-memory-mcp</a>
+      </span>
+    </div>
+  </div>
+  <p class="age-provenance" style="font-size:0.85em;opacity:0.8;margin:0.75rem auto 1.5rem;max-width:1120px;padding:0 24px;"><strong>Certified data-tier provenance:</strong> Apache AGE 1.7.0, built from upstream PG19 branch commit c6b043d plus upstream fix commit 06ce678d (apache/age#2581) (not a tagged Apache release; upstream has no 1.7.0 release for PostgreSQL 19).</p>
+</footer>
+
+<button class="themetog" id="themetog" type="button" aria-label="Toggle color theme">&#x25D0; theme</button>
+
+<script>
+(function(){
+  var tt = document.getElementById('themetog');
+  try{ var s = localStorage.getItem('aim-site-theme'); if(s) document.documentElement.setAttribute('data-theme', s); }catch(e){}
+  if(tt){
+    tt.addEventListener('click', function(){
+      var c = document.documentElement.getAttribute('data-theme');
+      var n = c==='dark' ? 'light' : c==='light' ? 'dark' : (matchMedia('(prefers-color-scheme:dark)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', n);
+      try{ localStorage.setItem('aim-site-theme', n); }catch(e){}
+    });
+  }
+
+  var topos = {
+    t1: {
+      z3: '3. EXTERNAL CLOUD AI PLANE (T1)',
+      r1a: 'Claude, Gemini, Grok, Codex, OpenClaw',
+      r1b: 'Inbound MCP / TLS :9077 + Ed25519 PoP',
+      r2a: 'OpenRouter / OpenAI-Compatible API',
+      r2b: 'Outbound HTTPS :443 (allowlisted)',
+      r3a: 'Cloud /v1/embeddings or Local CPU',
+      r3b: '0 GPU in ai-memory · /data/cache',
+      r3c: 'Egress: Allowlisted HTTPS :443 only',
+      desc: '<b>T1 (All-External Cloud):</b> Zero local GPUs required. Agents connect over TLS :9077 while optional curator reflection and remote embeddings route to OpenRouter or cloud OpenAI-compatible gateways over allowlisted :443 egress.',
+      badge: 'EGRESS: ALLOWLISTED :443'
+    },
+    t2: {
+      z3: '3. HYBRID AI PLANE (T2)',
+      r1a: 'Cloud / SaaS Agents (Claude, Gemini, Grok)',
+      r1b: 'Inbound MCP / TLS :9077 + Ed25519 PoP',
+      r2a: 'OpenRouter / Cloud Backend LLM',
+      r2b: 'Outbound HTTPS :443 (allowlisted)',
+      r3a: 'Built-In Offline CPU Embeddings',
+      r3b: '0 GPU · 0 Embedding Data Egress',
+      r3c: 'Weights cached on persistent /data/cache',
+      desc: '<b>T2 (Hybrid Privacy-First):</b> All vector embeddings execute locally on CPU inside ai-memory (zero embedding text leaves your host/VPC), while main agents and optional backend reflection use OpenRouter or cloud LLM APIs.',
+      badge: 'EMBEDDINGS: 100% LOCAL CPU'
+    },
+    t3: {
+      z3: '3. INTERNAL DATACENTER AI PLANE (T3)',
+      r1a: 'On-Prem AI NHI Cluster (vLLM / NIM / TRT)',
+      r1b: 'Internal mTLS :9077 (Zero Internet)',
+      r2a: 'Internal Native LLM API (vLLM / Ollama)',
+      r2b: 'Internal VPC / Datacenter mTLS Only',
+      r3a: 'Internal Embedding API or Local CPU',
+      r3b: '0 GPU on ai-memory · Air-Gap Ready',
+      r3c: 'Egress: Strict Internal CIDR + PG :5432',
+      desc: '<b>T3 (Air-Gapped Internal Datacenter):</b> Zero public internet routes. Organization-internal GPU clusters expose OpenAI-compatible APIs over internal mTLS to 0-GPU ai-memory nodes confined by strict AppArmor/SELinux/NetworkPolicy egress rules.',
+      badge: 'AIR-GAPPED: 0 INTERNET EGRESS'
+    },
+    t4: {
+      z3: '3. SAME-RACK AGI / ASI PLANE (T4)',
+      r1a: 'Co-Located Rack-Local AGI / ASI Cluster',
+      r1b: 'v1.2 L0: 8.5us UDS / 0.51us memfd SPSC',
+      r2a: 'Same-Rack Native Inference & Curators',
+      r2b: 'v1.2 Enclave (SEV-SNP / TDX + KBS)',
+      r3a: 'v1.3 Tier-C 20M-60M In-RAM HNSW',
+      r3b: '64 GB - 1 TB Bare-Metal MaaS (NUMA)',
+      r3c: 'Async Drain -> PG 19 + Ring 3 Witnesses',
+      desc: '<b>T4 (Direct Same-Server / Same-Rack Co-Location):</b> The bare-metal Ansible MaaS pathway directly into v1.2.0 L0 micro-DB (0.51-8.5us) and v1.3.0 1 TB in-RAM HNSW (200us-2ms) alongside rack-local AGI/ASI.',
+      badge: 'SPEED-OF-LIGHT TRAJECTORY'
+    }
+  };
+
+  document.querySelectorAll('#topo-tabs .tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#topo-tabs .tab').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      var t = topos[btn.getAttribute('data-topo')];
+      document.getElementById('z3-title').textContent = t.z3;
+      document.getElementById('r1-line1').textContent = t.r1a;
+      document.getElementById('r1-line2').textContent = t.r1b;
+      document.getElementById('r2-line1').textContent = t.r2a;
+      document.getElementById('r2-line2').textContent = t.r2b;
+      document.getElementById('r3-line1').textContent = t.r3a;
+      document.getElementById('r3-line2').textContent = t.r3b;
+      document.getElementById('r3-line3').textContent = t.r3c;
+      document.getElementById('topo-desc').innerHTML = t.desc;
+      document.getElementById('topo-badge').textContent = t.badge;
+    });
+  });
+
+  var attacks = {
+    shell: {
+      name: 'Shell / RCE Pivot',
+      cmd: 'execve("/bin/sh")',
+      x: 372,
+      stats: ['ARMED', 'STOPPED HERE', 'KERNEL BACKSTOP', 'v1.2.0 LOCK', 'ACTIVE'],
+      desc: '<b>Blocked at Shield 2 + Shield 3:</b> Distroless ships zero <code>/bin/sh</code>, <code>bash</code>, <code>curl</code>, or package managers, while read-only rootfs + AppArmor/SELinux Enforcing deny binary execution at the Linux kernel level.',
+      badge: 'VERDICT: SANDBOX + KERNEL DENIED'
+    },
+    keys: {
+      name: 'Cross-Domain Key Theft',
+      cmd: 'open("/keys/operator.key")',
+      x: 534,
+      stats: ['ARMED', 'RO LEAF ONLY', 'STOPPED HERE', 'v1.2.0 LOCK', 'ACTIVE'],
+      desc: '<b>Blocked at Shield 2 + Shield 3:</b> Operator/CA private keys are never mounted into runtime pods, and SELinux/AppArmor strictly wall off <code>ai_memory_t</code> from <code>postgresql_db_t</code> and <code>postgresql_t</code> from <code>ai_memory_key_t</code> (verified by real kernel audit logs).',
+      badge: 'VERDICT: AVC / APPARMOR DENIED'
+    },
+    tmp: {
+      name: '/tmp & /dev/shm Staging',
+      cmd: 'write("/dev/shm/payload")',
+      x: 534,
+      stats: ['ARMED', 'RO + 0 TMPFS', 'STOPPED HERE', 'v1.2.0 LOCK', 'ACTIVE'],
+      desc: '<b>Blocked at Shield 2 + Shield 3:</b> Zero <code>/tmp</code> or <code>tmpfs</code> mounts exist in either profile (PG 19 pins <code>dynamic_shared_memory_type=mmap</code>), and AppArmor/SELinux kernel rules hard-block every write to <code>/tmp</code> and <code>/dev/shm</code>.',
+      badge: 'VERDICT: ZERO /tmp + KERNEL DENIED'
+    },
+    supply: {
+      name: 'Unsigned / Shell Downgrade',
+      cmd: 'pull(":latest-bookworm")',
+      x: 210,
+      stats: ['STOPPED HERE', 'ARMED', 'ARMED', 'v1.2.0 LOCK', 'ACTIVE'],
+      desc: '<b>Blocked at Shield 1:</b> Compose &amp; Helm pin immutable <code>@sha256:</code> digests, merged multi-arch OCI index digests carry OIDC Sigstore provenance + SPDX SBOM, and Distroless-only production cutover eliminates signed shell downgrade targets.',
+      badge: 'VERDICT: ADMISSION REFUSED'
+    },
+    poison: {
+      name: 'Viral Memory Poisoning',
+      cmd: 'inject(forged_rule_chain)',
+      x: 874,
+      stats: ['PASSED', 'PASSED', 'PASSED', 'ENCLAVE OK', 'STOPPED HERE'],
+      desc: '<b>Blocked at Shield 5 (ai-memory Immune System):</b> Even from an authorized agent session, <code>asi-hard</code> (32/32), Batman Form 7 signed rules, PQC attestation, <code>AuthorityOrigin</code> sticky taint, <code>SwarmGuard</code>, and signed fleet <code>rewind_intents</code> + <code>Engage</code> kill-switch quarantine poisoned subtrees in milliseconds.',
+      badge: 'VERDICT: QUARANTINED + REWOUND'
+    }
+  };
+
+  document.querySelectorAll('#atk-tabs .tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#atk-tabs .tab').forEach(function(b){ b.classList.remove('active','teal-tab'); });
+      btn.classList.add('active','teal-tab');
+      var a = attacks[btn.getAttribute('data-atk')];
+      document.getElementById('atk-name').textContent = a.name;
+      document.getElementById('atk-cmd').textContent = a.cmd;
+      document.getElementById('atk-beam').setAttribute('x2', a.x);
+      document.getElementById('atk-stop').setAttribute('cx', a.x);
+      document.getElementById('atk-stop-x').setAttribute('x', a.x);
+      for(var i=0;i<5;i++){ document.getElementById('s'+(i+1)+'-stat').textContent = a.stats[i]; }
+      document.getElementById('atk-desc').innerHTML = a.desc;
+      document.getElementById('atk-badge').textContent = a.badge;
+    });
+  });
+})();
+</script>
+</body>
+</html>
