@@ -259,6 +259,38 @@ class TestHelmChartInvariants(unittest.TestCase):
                     self.assertFalse(
                         str(vm["mountPath"]).startswith(("/tmp", "/var/tmp", "/dev/shm"))
                     )
+                if ctr["name"] == "ai-memory":
+                    self.assertEqual(ctr.get("workingDir"), "/data")
+                    args = ctr.get("args") or []
+                    self.assertNotIn("--profile", args)
+                    self.assertNotIn("--posture", args)
+                    self.assertIn("--tls-cert", args)
+                    self.assertIn("--tls-key", args)
+                    if mode == "enterprise-fed":
+                        self.assertEqual(
+                            ctr.get("command"),
+                            ["/usr/bin/env", "-u", "AI_MEMORY_DB", "/usr/local/bin/ai-memory"],
+                        )
+                        self.assertIn("--mtls-allowlist", args)
+                        env_names = {e["name"] for e in (ctr.get("env") or [])}
+                        self.assertIn("AI_MEMORY_STORE_URL", env_names)
+            for init_ctr in pod_spec.get("initContainers") or []:
+                self.assertIn("@sha256:", init_ctr["image"])
+                icsc = init_ctr.get("securityContext") or {}
+                self.assertTrue(icsc.get("runAsNonRoot"))
+                self.assertFalse(icsc.get("allowPrivilegeEscalation", True))
+                self.assertTrue(icsc.get("readOnlyRootFilesystem"))
+                self.assertIn("ALL", (icsc.get("capabilities") or {}).get("drop") or [])
+
+        cm = next(d for d in docs if d.get("kind") == "ConfigMap")
+        cm_data = cm.get("data") or {}
+        self.assertEqual(cm_data.get("AI_MEMORY_KEY_DIR"), "/data/keys")
+        self.assertEqual(cm_data.get("HF_HOME"), "/data/cache/huggingface")
+        self.assertEqual(cm_data.get("HF_HUB_OFFLINE"), "1")
+        self.assertEqual(cm_data.get("XDG_CONFIG_HOME"), "/etc/ai-memory/config")
+        if mode == "enterprise-fed":
+            self.assertEqual(cm_data.get("AI_MEMORY_MTLS_AGENT_BINDING"), "enforce")
+            self.assertEqual(cm_data.get("AI_MEMORY_FED_CERT_PEER_BINDING"), "enforce")
 
     def test_helm_lint_and_template_when_helm_installed(self) -> None:
         helm_bin = shutil.which("helm")
@@ -406,6 +438,8 @@ class TestTop5TerraformModules(unittest.TestCase):
         do_main = (TERRAFORM_DIR / "digitalocean" / "main.tf").read_text(encoding="utf-8")
         self.assertIn("source_droplet_ids = digitalocean_droplet.app[*].id", do_main)
         self.assertIn("ai-memory-ephemeral", do_main)
+        self.assertIn("destroy_all_associated_resources = var.ephemeral_test", do_main)
+        self.assertIn("var.enable_droplets", do_main)
 
         bm_inv = (
             TERRAFORM_DIR / "bare-metal" / "templates" / "inventory.ini.tftpl"

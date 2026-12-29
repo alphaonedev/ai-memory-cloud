@@ -19,7 +19,22 @@ terraform plan \
   -var='ssh_allowed_cidrs=["203.0.113.10/32"]'
 ```
 
-For ephemeral smoke verification (Gate 7, `$0.00/hr` teardown):
+For ephemeral DOKS-only Kubernetes verification (Gate 7, `$0.00/hr` teardown, zero standalone Droplets):
+
+```bash
+terraform apply \
+  -var='environment=ephemeral' \
+  -var='ephemeral_test=true' \
+  -var='ttl_hours=2' \
+  -var='enable_droplets=false' \
+  -var='enable_doks=true' \
+  -var='doks_node_size=s-2vcpu-4gb-intel' \
+  -var='doks_node_count=2'
+# Always destroy immediately after verification:
+terraform destroy -auto-approve
+```
+
+For ephemeral VM smoke verification (Gate 7, `$0.00/hr` teardown):
 
 ```bash
 terraform apply \

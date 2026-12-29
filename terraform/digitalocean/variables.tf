@@ -82,6 +82,12 @@ variable "enable_managed_pg" {
   default     = false
 }
 
+variable "enable_droplets" {
+  description = "Provision standalone Linux Droplets (set false for DOKS-only Kubernetes deployments)."
+  type        = bool
+  default     = true
+}
+
 variable "enable_doks" {
   description = "Optional DigitalOcean Kubernetes (DOKS) cluster for running k8s/helm/ai-memory."
   type        = bool
@@ -91,7 +97,7 @@ variable "enable_doks" {
 variable "doks_version" {
   description = "Pinned DOKS Kubernetes version slug when enable_doks is true."
   type        = string
-  default     = "1.31.1-do.4"
+  default     = "1.36.6-do.4"
 }
 
 variable "doks_node_size" {
@@ -118,22 +124,19 @@ variable "data_volume_size_gb" {
 }
 
 variable "ssh_key_fingerprints" {
-  description = "List of pre-registered DigitalOcean SSH key fingerprints (never embed private keys)."
+  description = "List of pre-registered DigitalOcean SSH key fingerprints (required when enable_droplets = true; never embed private keys)."
   type        = list(string)
-
-  validation {
-    condition     = length(var.ssh_key_fingerprints) > 0
-    error_message = "At least one SSH key fingerprint must be supplied."
-  }
+  default     = []
 }
 
 variable "ssh_allowed_cidrs" {
-  description = "Operator CIDR blocks allowed to reach SSH :22 (never default to 0.0.0.0/0)."
+  description = "Operator CIDR blocks allowed to reach SSH :22 (required when enable_droplets = true; never allow 0.0.0.0/0)."
   type        = list(string)
+  default     = []
 
   validation {
-    condition     = length(var.ssh_allowed_cidrs) > 0 && !contains(var.ssh_allowed_cidrs, "0.0.0.0/0")
-    error_message = "ssh_allowed_cidrs must be non-empty and must not include 0.0.0.0/0."
+    condition     = !contains(var.ssh_allowed_cidrs, "0.0.0.0/0")
+    error_message = "ssh_allowed_cidrs must not include 0.0.0.0/0."
   }
 }
 
