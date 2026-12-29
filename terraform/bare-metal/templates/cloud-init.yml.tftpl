@@ -1,0 +1,10 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#cloud-config
+# Bare-metal MaaS / Libvirt pre-Ansible bootstrap for environment: ${environment}
+# Disk-backed directories only — ZERO /tmp, /var/tmp, or /dev/shm writes.
+package_update: true
+runcmd:
+  - install -d -m 2770 /var/lib/ai-memory /var/lib/ai-memory/scratch /var/lib/ai-memory/cache
+  - install -d -m 0700 /etc/ai-memory/operator-ca
+  - install -d -m 0750 /etc/ai-memory/runtime-certs

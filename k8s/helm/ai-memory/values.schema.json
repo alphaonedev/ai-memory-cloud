@@ -1,0 +1,236 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Copyright 2026 AlphaOne LLC | SPDX-License-Identifier: Apache-2.0",
+  "title": "ai-memory Helm Chart Values Schema",
+  "type": "object",
+  "required": [
+    "global",
+    "globalConfigType",
+    "replicaCount",
+    "image",
+    "aiMemory",
+    "threeRole",
+    "secrets",
+    "security"
+  ],
+  "properties": {
+    "global": {
+      "type": "object",
+      "required": ["registryPrefix"],
+      "properties": {
+        "registryPrefix": { "type": "string", "minLength": 1 },
+        "imagePullSecrets": { "type": "array" },
+        "customCaConfigMap": { "type": "string" },
+        "customCaKey": { "type": "string", "minLength": 1 },
+        "httpsProxy": { "type": "string" },
+        "noProxy": { "type": "string" }
+      }
+    },
+    "globalConfigType": {
+      "type": "string",
+      "enum": ["singleton-cluster", "enterprise-fed"]
+    },
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "openshift": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["repository", "digest"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": ":latest$" }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["Always", "IfNotPresent", "Never"]
+        }
+      }
+    },
+    "aiMemory": {
+      "type": "object",
+      "required": ["profile", "batmanMode", "port", "terminationGracePeriodSeconds"],
+      "properties": {
+        "profile": { "type": "string", "minLength": 1 },
+        "batmanMode": { "type": "string", "enum": ["enforcing", "audit"] },
+        "asiHard": { "type": "boolean" },
+        "bindHost": { "type": "string", "minLength": 1 },
+        "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "dbSynchronous": { "type": "string", "enum": ["FULL", "EXTRA"] },
+        "terminationGracePeriodSeconds": { "type": "integer", "minimum": 30 }
+      }
+    },
+    "threeRole": {
+      "type": "object",
+      "required": ["topology", "egressMode", "embeddings", "backendLlm", "mainNhi"],
+      "properties": {
+        "topology": {
+          "type": "string",
+          "enum": [
+            "T1-local-cpu",
+            "T2-hybrid",
+            "T3-internal-airgap",
+            "T4-cloud-gateway"
+          ]
+        },
+        "egressMode": {
+          "type": "string",
+          "enum": ["air-gapped-internal", "external-gateway-allowlist"]
+        },
+        "embeddings": {
+          "type": "object",
+          "required": ["provider"],
+          "properties": {
+            "provider": { "type": "string", "enum": ["local-cpu", "openai-compatible"] },
+            "baseUrl": { "type": "string" },
+            "model": { "type": "string" }
+          }
+        },
+        "backendLlm": {
+          "type": "object",
+          "properties": {
+            "provider": { "type": "string" },
+            "baseUrl": { "type": "string" },
+            "model": { "type": "string" }
+          }
+        },
+        "mainNhi": {
+          "type": "object",
+          "required": ["mcpEndpointMode", "requireClientCert"],
+          "properties": {
+            "mcpEndpointMode": { "type": "string", "enum": ["mtls", "tls"] },
+            "requireClientCert": { "type": "boolean" },
+            "clientAllowlistConfigMap": { "type": "string" },
+            "clientAllowlistKey": { "type": "string" }
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "required": ["apiKeySecretRef", "runtimeTlsSecretName"],
+      "properties": {
+        "apiKeySecretRef": {
+          "type": "object",
+          "required": ["name", "key"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "minLength": 1 }
+          }
+        },
+        "runtimeTlsSecretName": { "type": "string", "minLength": 1 },
+        "pgUrlSecretRef": {
+          "type": "object",
+          "required": ["name", "key"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "minLength": 1 }
+          }
+        },
+        "pgAdminPasswordSecretRef": {
+          "type": "object",
+          "required": ["name", "key"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "minLength": 1 }
+          }
+        },
+        "pgTlsSecretName": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pg19": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "externalCnpg": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "clusterName": { "type": "string" },
+            "host": { "type": "string" },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "image": {
+          "type": "object",
+          "required": ["repository", "digest"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "minLength": 1,
+              "not": { "pattern": ":latest$" }
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "securityContext": {
+          "type": "object",
+          "properties": {
+            "runAsNonRoot": { "const": true },
+            "allowPrivilegeEscalation": { "const": false },
+            "readOnlyRootFilesystem": { "const": true }
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "required": ["podSecurityContext", "containerSecurityContext"],
+      "properties": {
+        "podSecurityContext": {
+          "type": "object",
+          "required": ["runAsNonRoot", "seccompProfile"],
+          "properties": {
+            "runAsNonRoot": { "const": true },
+            "seccompProfile": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": { "enum": ["RuntimeDefault", "Localhost"] }
+              }
+            }
+          }
+        },
+        "containerSecurityContext": {
+          "type": "object",
+          "required": [
+            "runAsNonRoot",
+            "allowPrivilegeEscalation",
+            "readOnlyRootFilesystem",
+            "capabilities"
+          ],
+          "properties": {
+            "runAsNonRoot": { "const": true },
+            "allowPrivilegeEscalation": { "const": false },
+            "readOnlyRootFilesystem": { "const": true },
+            "capabilities": {
+              "type": "object",
+              "required": ["drop"],
+              "properties": {
+                "drop": {
+                  "type": "array",
+                  "contains": { "const": "ALL" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

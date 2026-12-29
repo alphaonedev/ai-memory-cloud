@@ -1,0 +1,271 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Production default values for ai-memory Helm chart (EKS / GKE / AKS / DOKS / OpenShift).
+# Defaults to Global Config Type "enterprise-fed" (PG 19 + AGE 1.7 + pgvector 1.0, 0-GPU).
+# Use -f values-singleton.yaml for "singleton-cluster" (SQLite + WAL, replicas: 1).
+#
+# HARD INVARIANTS:
+# - Immutable @sha256: digests pinned from digests/v1.0.5.env (ZERO mutable :latest tags).
+# - External Secret / ESO / KMS references ONLY (ZERO baked secrets in values or manifests).
+# - ZERO /tmp, /var/tmp, /dev/shm, or emptyDir.medium: Memory anywhere.
+# - PodSecurity Standard "restricted" and OpenShift "restricted-v2" compatible.
+---
+global:
+  # Air-gap / SCIF mirror override (e.g., "registry.corp.internal:5000")
+  registryPrefix: ghcr.io
+  imagePullSecrets: []
+  # Optional ConfigMap containing an air-gap corporate/SCIF root CA bundle
+  customCaConfigMap: ""
+  customCaKey: ca.crt
+  httpsProxy: ""
+  noProxy: "localhost,127.0.0.1,.svc,.cluster.local"
+
+# Global Configuration Type: "enterprise-fed" | "singleton-cluster"
+globalConfigType: enterprise-fed
+
+# For singleton-cluster (SQLite WAL), replicaCount MUST be 1 (enforced fail-closed in templates).
+replicaCount: 2
+
+# Enable OpenShift restricted-v2 SCC dynamic UID/fsGroup allocation (omits fixed runAsUser/fsGroup)
+openshift:
+  enabled: false
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: alphaonedev/ai-memory
+  # Immutable multi-arch digest from digests/v1.0.5.env (ZERO mutable :latest tags)
+  digest: sha256:8ab75d36efd168185d1dca04b18b2b7a2e3442e558808af5ac70bf6632557e80
+  pullPolicy: IfNotPresent
+
+aiMemory:
+  profile: full
+  batmanMode: enforcing
+  # Enabled in enterprise-fed; ignored/false in singleton-cluster
+  asiHard: true
+  bindHost: "0.0.0.0"
+  port: 9077
+  dbSynchronous: FULL
+  terminationGracePeriodSeconds: 90
+  # Disk-backed scratch/cache emptyDir size limit (NEVER medium: Memory)
+  scratchSizeLimit: 1Gi
+  cacheSizeLimit: 2Gi
+
+# 3-Role 0-GPU AI / LLM / Embedding Wiring (Topologies T1-T4)
+threeRole:
+  # T1-local-cpu | T2-hybrid | T3-internal-airgap | T4-cloud-gateway
+  topology: T3-internal-airgap
+  # air-gapped-internal | external-gateway-allowlist
+  egressMode: air-gapped-internal
+  embeddings:
+    # local-cpu | openai-compatible
+    provider: local-cpu
+    baseUrl: ""
+    model: all-MiniLM-L6-v2
+    apiKeySecretRef:
+      name: ""
+      key: AI_MEMORY_EMBEDDING_API_KEY
+  backendLlm:
+    provider: openai-compatible
+    baseUrl: ""
+    model: ""
+    apiKeySecretRef:
+      name: ""
+      key: AI_MEMORY_LLM_API_KEY
+  mainNhi:
+    # mtls | tls
+    mcpEndpointMode: mtls
+    requireClientCert: true
+    clientAllowlistConfigMap: ""
+    clientAllowlistKey: allowlist.txt
+
+# External Secret / ESO / KMS references ONLY — ZERO baked secrets!
+# Operators MUST provision these Secrets out-of-band (External Secrets Operator, SealedSecrets, CSI KMS).
+secrets:
+  apiKeySecretRef:
+    name: ai-memory-api-key
+    key: AI_MEMORY_API_KEY
+  # RO-only runtime leaf certs & public verify key (server.crt, server.key, ca.crt, operator-verify.pub).
+  # NEVER store operator CA private keys in this runtime Secret.
+  runtimeTlsSecretName: ai-memory-runtime-tls
+  # Enterprise-fed PG 19 connection URLs (MUST include sslmode=verify-full)
+  pgUrlSecretRef:
+    name: ai-memory-pg-credentials
+    key: AI_MEMORY_PG_URL
+  curatorPgUrlSecretRef:
+    name: ai-memory-pg-credentials
+    key: AI_MEMORY_CURATOR_PG_URL
+  pgAdminPasswordSecretRef:
+    name: ai-memory-pg-admin
+    key: POSTGRES_PASSWORD
+  # RO-only PG 19 server leaf certs (pg-server.crt, pg-server.key, ca.crt)
+  pgTlsSecretName: ai-memory-pg-runtime-tls
+  # Optional External Secrets Operator metadata hook (documentation/annotations only)
+  externalSecrets:
+    enabled: false
+    secretStoreRef:
+      name: ""
+      kind: ClusterSecretStore
+
+# PostgreSQL 19 + Apache AGE 1.7 + pgvector 1.0 (enterprise-fed)
+pg19:
+  enabled: true
+  # Optional CloudNativePG (CNPG) external cluster hook: set enabled=true to skip built-in StatefulSet
+  externalCnpg:
+    enabled: false
+    clusterName: ""
+    host: ""
+    port: 5432
+  image:
+    repository: alphaonedev/pg19-age17-pgvec10
+    # Immutable certified PG19+AGE1.7+pgvector1.0 digest from digests/v1.0.5.env
+    digest: sha256:cea6f74ab0ba0d24c62464369fc6f56d36bd4e5278da9633528ff85f002160e0
+    pullPolicy: IfNotPresent
+  database: ai_memory
+  adminRole: aimem_admin
+  appRole: aimem_app
+  sharedBuffers: 512MB
+  maxConnections: 200
+  port: 5432
+  terminationGracePeriodSeconds: 90
+  # Disk-backed socket/scratch volume size limit (NEVER medium: Memory, ZERO /dev/shm)
+  runDirSizeLimit: 1Gi
+  persistence:
+    enabled: true
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 50Gi
+  resources:
+    requests:
+      cpu: "2"
+      memory: 2Gi
+    limits:
+      cpu: "4"
+      memory: 8Gi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 26
+    runAsGroup: 26
+    fsGroup: 26
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  appArmorProfile:
+    type: ""
+    localhostProfile: ""
+  seLinuxOptions: {}
+
+# Optional background curator daemon (enterprise-fed or singleton-cluster)
+curator:
+  enabled: false
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+# Data PVC (used as single-writer RWO block storage for SQLite + WAL in singleton-cluster)
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClassName: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 20Gi
+
+# Hardened Pod & Container SecurityContext (PSS restricted + OpenShift restricted-v2)
+security:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 0
+    fsGroup: 0
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  # Opt-in AppArmor (Kubernetes 1.30+ native appArmorProfile or Security Profiles Operator)
+  # Example: type: Localhost, localhostProfile: docker-ai-memory
+  appArmorProfile:
+    type: ""
+    localhostProfile: ""
+  # Opt-in SELinux / udica / Security Profiles Operator hook
+  # Example: { type: "ai_memory_container.process" }
+  seLinuxOptions: {}
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+  name: ""
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 9077
+  annotations: {}
+
+# Default-deny ingress & egress NetworkPolicy with explicit scoped allow rules
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to call ai-memory :9077 (empty = same namespace pods matching ingressFromPodLabels)
+  ingressFromNamespaces: []
+  ingressFromPodLabels: {}
+  # Explicit allowlisted inference API endpoints for T2/T3/T4 (e.g., [{cidr: "10.20.0.0/24", port: 443}])
+  allowedInferenceEgress: []
+  dnsNamespaceLabels:
+    kubernetes.io/metadata.name: kube-system
+  dnsPodLabels:
+    k8s-app: kube-dns
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 1Gi
+  limits:
+    cpu: "4"
+    memory: 4Gi
+
+probes:
+  startup:
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 24
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 15
+    periodSeconds: 20
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+podLabels: {}

@@ -8,6 +8,16 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
+# Terraform / OpenTofu local plugin cache, state, and variable files (never commit)
+**/.terraform/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform.lock.hcl
+terraform/bare-metal/generated-ansible/
+
 # Operator secrets, generated TLS material, and local env files (never commit)
 .env
 compose/*/.env

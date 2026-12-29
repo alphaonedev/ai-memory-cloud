@@ -1,0 +1,177 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+{{ include "ai-memory.validateValues" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-memory.fullname" . }}
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+spec:
+  replicas: {{ ternary 1 .Values.replicaCount (eq .Values.globalConfigType "singleton-cluster") }}
+  strategy:
+    {{- if eq .Values.globalConfigType "singleton-cluster" }}
+    type: Recreate
+    {{- else }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ai-memory.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.secrets.externalSecrets.enabled }}
+        ai-memory.alphaone.dev/eso-store: {{ .Values.secrets.externalSecrets.secretStoreRef.name | quote }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "ai-memory.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "ai-memory.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken | default false }}
+      terminationGracePeriodSeconds: {{ .Values.aiMemory.terminationGracePeriodSeconds }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "ai-memory.podSecurityContext" (dict "ctx" .Values.security.podSecurityContext "openshift" .Values.openshift.enabled "appArmor" .Values.security.appArmorProfile "seLinux" .Values.security.seLinuxOptions) | nindent 8 }}
+      containers:
+        - name: ai-memory
+          image: {{ include "ai-memory.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          args:
+            - "serve"
+            - "--host"
+            - {{ .Values.aiMemory.bindHost | quote }}
+            - "--port"
+            - {{ .Values.aiMemory.port | quote }}
+            - "--profile"
+            - {{ .Values.aiMemory.profile | quote }}
+            {{- if eq .Values.globalConfigType "enterprise-fed" }}
+            - "--posture"
+            - "enterprise-federation"
+            {{- end }}
+          ports:
+            - name: https
+              containerPort: {{ .Values.aiMemory.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "ai-memory.fullname" . }}-config
+          env:
+            - name: AI_MEMORY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.apiKeySecretRef.name | quote }}
+                  key: {{ .Values.secrets.apiKeySecretRef.key | quote }}
+            {{- if eq .Values.globalConfigType "enterprise-fed" }}
+            - name: AI_MEMORY_PG_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.pgUrlSecretRef.name | quote }}
+                  key: {{ .Values.secrets.pgUrlSecretRef.key | quote }}
+            {{- end }}
+            {{- if .Values.threeRole.backendLlm.apiKeySecretRef.name }}
+            - name: AI_MEMORY_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.threeRole.backendLlm.apiKeySecretRef.name | quote }}
+                  key: {{ .Values.threeRole.backendLlm.apiKeySecretRef.key | quote }}
+            {{- end }}
+            {{- if .Values.threeRole.embeddings.apiKeySecretRef.name }}
+            - name: AI_MEMORY_EMBEDDING_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.threeRole.embeddings.apiKeySecretRef.name | quote }}
+                  key: {{ .Values.threeRole.embeddings.apiKeySecretRef.key | quote }}
+            {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: {{ .Values.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+          readinessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          livenessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: runtime-tls
+              mountPath: /keys/runtime
+              readOnly: true
+            {{- if .Values.threeRole.mainNhi.clientAllowlistConfigMap }}
+            - name: client-allowlist
+              mountPath: /etc/ai-memory/allowlist
+              readOnly: true
+            {{- end }}
+            {{- if .Values.global.customCaConfigMap }}
+            - name: custom-ca
+              mountPath: /etc/ai-memory/custom-ca
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if and (eq .Values.globalConfigType "singleton-cluster") .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-data" (include "ai-memory.fullname" .)) .Values.persistence.existingClaim }}
+          {{- else }}
+          # Disk-backed ephemeral storage for scratch/cache/home in enterprise-fed (NEVER medium: Memory)
+          emptyDir:
+            sizeLimit: {{ .Values.aiMemory.cacheSizeLimit }}
+          {{- end }}
+        - name: runtime-tls
+          secret:
+            secretName: {{ .Values.secrets.runtimeTlsSecretName | quote }}
+            defaultMode: 0440
+        {{- if .Values.threeRole.mainNhi.clientAllowlistConfigMap }}
+        - name: client-allowlist
+          configMap:
+            name: {{ .Values.threeRole.mainNhi.clientAllowlistConfigMap | quote }}
+            defaultMode: 0440
+        {{- end }}
+        {{- if .Values.global.customCaConfigMap }}
+        - name: custom-ca
+          configMap:
+            name: {{ .Values.global.customCaConfigMap | quote }}
+            defaultMode: 0444
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

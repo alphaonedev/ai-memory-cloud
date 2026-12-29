@@ -1,0 +1,168 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+{{ if .Values.networkPolicy.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-default-deny
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "ai-memory.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-server-allow
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ai-memory.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.aiMemory.port }}
+      from:
+        {{- if .Values.networkPolicy.ingressFromNamespaces }}
+        {{- range .Values.networkPolicy.ingressFromNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+          {{- if $.Values.networkPolicy.ingressFromPodLabels }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $.Values.networkPolicy.ingressFromPodLabels | nindent 14 }}
+          {{- end }}
+        {{- end }}
+        {{- else }}
+        - podSelector:
+            {{- if .Values.networkPolicy.ingressFromPodLabels }}
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressFromPodLabels | nindent 14 }}
+            {{- else }}
+            matchLabels:
+              ai-memory.alphaone.dev/client: "allowed"
+            {{- end }}
+        {{- end }}
+  egress:
+    # Scoped DNS resolution
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dnsNamespaceLabels | nindent 14 }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dnsPodLabels | nindent 14 }}
+    {{- if include "ai-memory.pg19BuiltinEnabled" . }}
+    # Scoped PG 19 database link
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.pg19.port }}
+      to:
+        - podSelector:
+            matchLabels:
+              {{- include "ai-memory.pg19SelectorLabels" . | nindent 14 }}
+    {{- end }}
+    {{- range .Values.networkPolicy.allowedInferenceEgress }}
+    # Explicitly allowlisted 3-role inference endpoint (T2/T3/T4)
+    - ports:
+        - protocol: TCP
+          port: {{ .port | default 443 }}
+      to:
+        - ipBlock:
+            cidr: {{ .cidr | quote }}
+    {{- end }}
+{{- if include "ai-memory.pg19BuiltinEnabled" . }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-pg19-allow
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pg19
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ai-memory.pg19SelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.pg19.port }}
+      from:
+        - podSelector:
+            matchLabels:
+              {{- include "ai-memory.selectorLabels" . | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "ai-memory.curatorSelectorLabels" . | nindent 14 }}
+  egress: []
+{{- end }}
+{{- if .Values.curator.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-curator-allow
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: curator
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ai-memory.curatorSelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dnsNamespaceLabels | nindent 14 }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dnsPodLabels | nindent 14 }}
+    {{- if include "ai-memory.pg19BuiltinEnabled" . }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.pg19.port }}
+      to:
+        - podSelector:
+            matchLabels:
+              {{- include "ai-memory.pg19SelectorLabels" . | nindent 14 }}
+    {{- end }}
+    {{- range .Values.networkPolicy.allowedInferenceEgress }}
+    - ports:
+        - protocol: TCP
+          port: {{ .port | default 443 }}
+      to:
+        - ipBlock:
+            cidr: {{ .cidr | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}
