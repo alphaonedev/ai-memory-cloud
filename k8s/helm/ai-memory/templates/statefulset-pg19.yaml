@@ -29,14 +29,74 @@ spec:
       {{- end }}
       securityContext:
         {{- include "ai-memory.podSecurityContext" (dict "ctx" .Values.pg19.podSecurityContext "openshift" .Values.openshift.enabled "appArmor" .Values.pg19.appArmorProfile "seLinux" .Values.pg19.seLinuxOptions) | nindent 8 }}
+      initContainers:
+        - name: init-pg19
+          image: {{ include "ai-memory.pg19Image" . | quote }}
+          imagePullPolicy: {{ .Values.pg19.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.pg19.securityContext | nindent 12 }}
+          command:
+            - "/bin/sh"
+            - "-eu"
+            - "-c"
+            - |
+              mkdir -p /var/lib/postgresql/run/scratch
+              if [ ! -f "$PGDATA/PG_VERSION" ]; then
+                mkdir -p "$PGDATA"
+                chmod 0700 "$PGDATA"
+                PWFILE="/var/lib/postgresql/run/scratch/.pwfile"
+                umask 0077
+                printf '%s' "$POSTGRES_PASSWORD" > "$PWFILE"
+                /usr/lib/postgresql/19/bin/initdb \
+                  -D "$PGDATA" \
+                  -U "$POSTGRES_USER" \
+                  --encoding=UTF8 \
+                  --auth-local=trust \
+                  --auth-host=scram-sha-256 \
+                  --pwfile="$PWFILE"
+                rm -f "$PWFILE"
+                cat > "$PGDATA/pg_hba.conf" <<'HBAEOF'
+              local   all             all                                     trust
+              hostssl all             all             0.0.0.0/0               scram-sha-256
+              hostssl all             all             ::/0                    scram-sha-256
+              HBAEOF
+                /usr/lib/postgresql/19/bin/pg_ctl -D "$PGDATA" -w \
+                  -o "-c listen_addresses='' -c unix_socket_directories=/var/lib/postgresql/run -c dynamic_shared_memory_type=mmap -c shared_preload_libraries=age,vector" \
+                  start
+                /usr/lib/postgresql/19/bin/psql -h /var/lib/postgresql/run -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 \
+                  -c "CREATE DATABASE \"$POSTGRES_DB\";"
+                /usr/lib/postgresql/19/bin/psql -h /var/lib/postgresql/run -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 \
+                  -c "CREATE EXTENSION IF NOT EXISTS age; CREATE EXTENSION IF NOT EXISTS vector;"
+                /usr/lib/postgresql/19/bin/pg_ctl -D "$PGDATA" -m fast -w stop
+              fi
+          env:
+            - name: PGDATA
+              value: "/var/lib/postgresql/data/pgdata"
+            - name: TMPDIR
+              value: "/var/lib/postgresql/run/scratch"
+            - name: POSTGRES_DB
+              value: {{ .Values.pg19.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.pg19.adminRole | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.pgAdminPasswordSecretRef.name | quote }}
+                  key: {{ .Values.secrets.pgAdminPasswordSecretRef.key | quote }}
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: pgrun
+              mountPath: /var/lib/postgresql/run
       containers:
         - name: pg19
           image: {{ include "ai-memory.pg19Image" . | quote }}
           imagePullPolicy: {{ .Values.pg19.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.pg19.securityContext | nindent 12 }}
+          command:
+            - "/usr/lib/postgresql/19/bin/postgres"
           args:
-            - "postgres"
             - "-c"
             - "dynamic_shared_memory_type=mmap"
             - "-c"
@@ -80,13 +140,15 @@ spec:
           readinessProbe:
             exec:
               command:
-                - pg_isready
+                - /usr/lib/postgresql/19/bin/pg_isready
                 - "-h"
                 - "/var/lib/postgresql/run"
                 - "-p"
                 - {{ .Values.pg19.port | quote }}
                 - "-U"
                 - {{ .Values.pg19.adminRole | quote }}
+                - "-d"
+                - {{ .Values.pg19.database | quote }}
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -94,13 +156,15 @@ spec:
           livenessProbe:
             exec:
               command:
-                - pg_isready
+                - /usr/lib/postgresql/19/bin/pg_isready
                 - "-h"
                 - "/var/lib/postgresql/run"
                 - "-p"
                 - {{ .Values.pg19.port | quote }}
                 - "-U"
                 - {{ .Values.pg19.adminRole | quote }}
+                - "-d"
+                - {{ .Values.pg19.database | quote }}
             initialDelaySeconds: 20
             periodSeconds: 20
             timeoutSeconds: 5

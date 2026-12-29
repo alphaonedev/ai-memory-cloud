@@ -582,12 +582,12 @@ table.spec td{color:var(--ink-mid)}
       </div>
 
       <div class="card">
-        <div class="kicker"><span>Artifact 4 &middot; ai-memory-cloud</span><span>Post-v1.1.0 GA</span></div>
-        <h3>1 Clean Enterprise Helm Chart</h3>
-        <p>Plugs cleanly into your existing <b>EKS, GKE, AKS, OpenShift, Vault, Kyverno, Cilium, or SPIRE</b> cluster without forcing a proprietary CNI or secrets stack.</p>
+        <div class="kicker"><span>Artifact 4 &middot; ai-memory-cloud</span><span>LIVE VERIFIED ON DOKS</span></div>
+        <h3>1 Clean Enterprise Helm Chart + Top-5 Terraform</h3>
+        <p>Plugs cleanly into your existing <b>EKS, GKE, AKS, DOKS, OpenShift, Vault, Kyverno, Cilium, or SPIRE</b> cluster with Top-5 Terraform modules (<code>digitalocean</code>, <code>aws</code>, <code>gcp</code>, <code>azure</code>, <code>bare-metal</code>).</p>
         <ul>
-          <li><b>PSS restricted + OpenShift restricted-v2</b> out of the box (<code>65532:0</code>, <code>2770</code>, <code>umask 0007</code>, embedder cache on <code>/data/cache</code> PVC, native mTLS CLI <code>exec</code> probe).</li>
-          <li><b>Opt-in SPO MAC hooks</b> (never crash-loops managed K8s nodes), <code>NetworkPolicy</code>, CloudNativePG parity, and clean upgrade path to <code>v1.2.0</code> <b>Kata-CC / SEV-SNP / TDX</b> enclaves.</li>
+          <li><b>PSS restricted + OpenShift restricted-v2</b> verified live on DOKS <code>v1.36.6</code> across both <code>singleton-cluster</code> and <code>enterprise-fed</code> (PG 19 + AGE 1.7 + pgvector 1.0, <code>asi-hard</code>, mTLS, zero <code>/tmp</code>).</li>
+          <li><b>Opt-in SPO MAC hooks</b>, default-deny <code>NetworkPolicy</code>, CloudNativePG parity, air-gap <code>HF_HUB_OFFLINE</code>, and clean upgrade path to <code>v1.2.0</code> <b>Kata-CC / SEV-SNP / TDX</b> enclaves.</li>
         </ul>
       </div>
     </div>
@@ -746,16 +746,22 @@ table.spec td{color:var(--ink-mid)}
 
     <div class="tl">
       <div class="tl-step">
-        <div class="st"><span>Stage 0 &middot; SHIPPED</span><span>Dec 29, 2026</span></div>
+        <div class="st"><span>Stage 0 &middot; VERIFIED LIVE</span><span>Dec 29, 2026</span></div>
         <h4>v1.0.5 Patch 5 Core GA</h4>
-        <p>Shipped <code>v1.0.5</code> across all 7 channels, 14 crates, PyPI/npm SDKs &amp; SLSA-attested GHCR OCI (<code>#10830</code> CLOSED; <code>digests/v1.0.5.env</code> pinned).</p>
+        <p>Shipped <code>v1.0.5</code> across all 7 channels, 14 crates, PyPI/npm SDKs &amp; SLSA-attested GHCR OCI (<code>#10830</code> CLOSED; immutable <code>ai-memory</code> &amp; <code>pg19-age17-pgvec10</code> digests pinned in <code>digests/v1.0.5.env</code>).</p>
         <div class="gate">Gate PASSED: Signed v1.0.5 tag + 24.07h 3-continent DO soak</div>
       </div>
+      <div class="tl-step">
+        <div class="st"><span>Stage 1 &amp; 2 &middot; VERIFIED LIVE</span><span>Dec 29, 2026</span></div>
+        <h4>Foundation + Real-Kernel MAC Gate 4</h4>
+        <p>Turnkey Compose stacks, Dual-OS Ansible MaaS/VM role &amp; 7-Gate harness verified live on <b>Ubuntu 24.04 LTS (AppArmor Enforcing)</b> and <b>Rocky Linux 9.9 (SELinux Enforcing + Podman udica)</b> with real kernel audit denials and <code>$0.00/hr</code> teardown. <a href="https://github.com/alphaonedev/ai-memory-cloud/blob/main/docs/gate4-live-evidence.md" target="_blank" rel="noopener">Read Gate 4 Evidence &rarr;</a></p>
+        <div class="gate">Gate PASSED: 7/7 Gates + real apparmor="DENIED" &amp; avc: denied ($0.15, $0/hr)</div>
+      </div>
       <div class="tl-step now">
-        <div class="st"><span>Stage 1&ndash;3 &middot; 14-DAY GA SPRINT</span><span>Dec 29 &ndash; Jan 12, 2027</span></div>
-        <h4>Live MAC Proof + Helm + Terraform GA</h4>
-        <p>Stage 1 Compose &amp; Dual-OS Ansible MAC delivered; running live Gate 4 Ubuntu AppArmor &amp; RHEL/Rocky/Fedora SELinux proofs (&le;$15, $0/hr teardown) + shipping Kubernetes Helm chart &amp; Top-5 cloud Terraform modules.</p>
-        <div class="gate">Gate: Real-kernel MAC audit proof + K8s/Terraform smoke (&le;$33 total)</div>
+        <div class="st"><span>Stage 3 &amp; 4 &middot; VERIFIED LIVE</span><span>Dec 29, 2026</span></div>
+        <h4>Live DOKS Helm &amp; Top-5 Terraform GA</h4>
+        <p>Verified <code>k8s/helm/ai-memory/</code> (both <code>singleton-cluster</code> and <code>enterprise-fed</code> PG 19 + AGE 1.7 + pgvector 1.0 + <code>asi-hard</code> + mTLS) live on ephemeral <b>DOKS <code>v1.36.6</code></b> under enforcing <b><code>PSS: restricted</code></b> plus all Top-5 Terraform modules validated &amp; live-applied with <code>0</code> surviving resources. <a href="https://github.com/alphaonedev/ai-memory-cloud/blob/main/docs/stage3-k8s-terraform-live-evidence.md" target="_blank" rel="noopener">Read Live K8s/TF Evidence &rarr;</a></p>
+        <div class="gate">Gate PASSED: PSS restricted + mTLS + PG 19 mmap + 0 DO resources ($0.04, $0/hr)</div>
       </div>
       <div class="tl-step">
         <div class="st"><span>Stage 2B</span><span>Post-Jan-2 Firewall (v1.1.0)</span></div>
@@ -764,13 +770,7 @@ table.spec td{color:var(--ink-mid)}
         <div class="gate">Gate: Distroless-only production cutover at v1.1.0</div>
       </div>
       <div class="tl-step">
-        <div class="st"><span>Stage 3 GA</span><span>By Jan 12, 2027</span></div>
-        <h4>Enterprise Helm &amp; Top-5 Terraform GA</h4>
-        <p>K8s <code>PSS restricted</code> + OpenShift <code>restricted-v2</code> Helm chart (EKS/GKE/AKS/DOKS) + Top-5 cloud Terraform modules, CNPG parity, and KMS/Kyverno hooks.</p>
-        <div class="gate">Gate: Multi-cloud K8s + Terraform CI &amp; live smoke (&le;$25)</div>
-      </div>
-      <div class="tl-step">
-        <div class="st"><span>Stage 4</span><span>Late Jan &ndash; Mar 22, 2027</span></div>
+        <div class="st"><span>Stage 4B</span><span>Late Jan &ndash; Mar 22, 2027</span></div>
         <h4>Enclaves + 30-Day Red Team</h4>
         <p><code>v1.2.0</code> SEV-SNP/TDX/Kata-CC with <b>KBS/RA-TLS attested key release + dm-verity</b> + Cloud-Max-Physics sidecar <code>L0</code>, hammered by the non-compressible 30-day Red Team (#10847).</p>
         <div class="gate">Gate: Zero open P0/P1 &rarr; v1.2.4 Diamond GA</div>

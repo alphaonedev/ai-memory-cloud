@@ -13,6 +13,7 @@ data:
   {{- if eq .Values.globalConfigType "enterprise-fed" }}
   AI_MEMORY_POSTURE: "enterprise-federation"
   AI_MEMORY_ASI_HARD: {{ ternary "true" "false" .Values.aiMemory.asiHard | quote }}
+  AI_MEMORY_FED_PEER_ATTESTATION: {{ .Values.aiMemory.fedPeerAttestation | default "{}" | quote }}
   AI_MEMORY_PG_APP_ROLE: {{ .Values.pg19.appRole | quote }}
   {{- if .Values.pg19.externalCnpg.enabled }}
   AI_MEMORY_PG_CNPG_CLUSTER: {{ .Values.pg19.externalCnpg.clusterName | quote }}
@@ -26,20 +27,34 @@ data:
   AI_MEMORY_DB: "/data/ai-memory.db"
   AI_MEMORY_DB_SYNCHRONOUS: {{ .Values.aiMemory.dbSynchronous | quote }}
   {{- end }}
+  AI_MEMORY_REQUIRE_API_KEY: "1"
+  AI_MEMORY_REQUIRE_TLS: "1"
   # Runtime leaf certs & public verify key (RO mount; CA private key NEVER mounted)
   AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
   AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
   AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
   AI_MEMORY_TLS_REQUIRE_CLIENT_CERT: {{ ternary "true" "false" .Values.threeRole.mainNhi.requireClientCert | quote }}
   {{- if eq .Values.globalConfigType "enterprise-fed" }}
+  AI_MEMORY_MTLS_AGENT_BINDING: "enforce"
+  AI_MEMORY_MTLS_AGENT_BINDING_MAP: "/keys/runtime/mtls-agent-map.txt"
+  AI_MEMORY_FED_CERT_PEER_BINDING: "enforce"
+  AI_MEMORY_FED_CERT_PEER_BINDING_MAP: "/keys/runtime/mtls-peer-map.txt"
   AI_MEMORY_VERIFY_PUBKEY: "/keys/runtime/operator-verify.pub"
   {{- end }}
   {{- if .Values.threeRole.mainNhi.clientAllowlistConfigMap }}
   AI_MEMORY_TLS_CLIENT_ALLOWLIST: "/etc/ai-memory/allowlist/{{ .Values.threeRole.mainNhi.clientAllowlistKey }}"
+  {{- else if .Values.threeRole.mainNhi.requireClientCert }}
+  AI_MEMORY_TLS_CLIENT_ALLOWLIST: "/keys/runtime/allowlist.txt"
   {{- end }}
-  # Disk-backed scratch, cache & home (ZERO /tmp, /var/tmp, or /dev/shm)
+  # Disk-backed scratch, cache, keys & home (ZERO /tmp, /var/tmp, or /dev/shm)
   AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+  HF_HOME: "/data/cache/huggingface"
+  {{- if eq .Values.threeRole.egressMode "air-gapped-internal" }}
+  HF_HUB_OFFLINE: "1"
+  {{- end }}
+  AI_MEMORY_KEY_DIR: "/data/keys"
   HOME: "/data/home"
+  XDG_CONFIG_HOME: "/etc/ai-memory/config"
   TMPDIR: "/data/scratch"
   # 3-Role 0-GPU Wiring (Topologies T1-T4)
   AI_MEMORY_TOPOLOGY: {{ .Values.threeRole.topology | quote }}

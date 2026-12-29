@@ -27,8 +27,8 @@ Enterprise-hardened Helm v3 chart targeting **EKS, GKE, AKS, DOKS, and OpenShift
 ### 1. Provision Out-of-Band Secrets (ESO / KMS / `kubectl`)
 
 Never place raw secrets inside `values.yaml`. Create or sync:
-- `ai-memory-api-key` (key: `AI_MEMORY_API_KEY`, `>=32` random chars)
-- `ai-memory-runtime-tls` (keys: `server.crt`, `server.key`, `ca.crt`, optional `operator-verify.pub`)
+- `ai-memory-api-key` (keys: `AI_MEMORY_API_KEY` with `>=32` random chars, and `config.toml` declaring top-level `api_key` and `[deployment] shape = "singleton"` or `"federated"`)
+- `ai-memory-runtime-tls` (keys: `server.crt`, `server.key`, `ca.crt`, optional `operator-verify.pub`; plus in `enterprise-fed`: `allowlist.txt`, space-separated `mtls-agent-map.txt`, and `mtls-peer-map.txt`)
 - For `enterprise-fed`:
   - `ai-memory-pg-credentials` (keys: `AI_MEMORY_PG_URL` with `sslmode=verify-full`, optional `AI_MEMORY_CURATOR_PG_URL`)
   - `ai-memory-pg-admin` (key: `POSTGRES_PASSWORD`, when using built-in PG 19 StatefulSet)

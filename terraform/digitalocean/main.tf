@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 locals {
-  effective_app_count = var.global_config_type == "singleton-cluster" ? 1 : var.app_node_count
-  deploy_pg19_node    = var.global_config_type == "enterprise-fed" && var.enable_self_hosted_pg19 && !var.enable_managed_pg
+  effective_app_count = var.enable_droplets ? (var.global_config_type == "singleton-cluster" ? 1 : var.app_node_count) : 0
+  deploy_pg19_node    = var.enable_droplets && var.global_config_type == "enterprise-fed" && var.enable_self_hosted_pg19 && !var.enable_managed_pg
 
   base_tags = compact([
     var.name_prefix,
@@ -43,6 +43,13 @@ resource "digitalocean_droplet" "app" {
   ipv6       = false
   user_data  = local.cloud_init_user_data
   tags       = concat(local.base_tags, ["role-app"])
+
+  lifecycle {
+    precondition {
+      condition     = length(var.ssh_key_fingerprints) > 0
+      error_message = "At least one SSH key fingerprint must be supplied when enable_droplets is true."
+    }
+  }
 }
 
 resource "digitalocean_volume" "app_data" {
@@ -92,8 +99,16 @@ resource "digitalocean_volume_attachment" "pg19_data" {
 }
 
 resource "digitalocean_firewall" "app" {
+  count       = local.effective_app_count > 0 ? 1 : 0
   name        = "${var.name_prefix}-${var.environment}-app-fw"
   droplet_ids = digitalocean_droplet.app[*].id
+
+  lifecycle {
+    precondition {
+      condition     = length(var.ssh_allowed_cidrs) > 0
+      error_message = "ssh_allowed_cidrs must be non-empty when enable_droplets is true."
+    }
+  }
 
   inbound_rule {
     protocol         = "tcp"
@@ -170,12 +185,13 @@ resource "digitalocean_database_cluster" "managed_pg" {
 }
 
 resource "digitalocean_kubernetes_cluster" "doks" {
-  count    = var.enable_doks ? 1 : 0
-  name     = "${var.name_prefix}-${var.environment}-doks"
-  region   = var.region
-  version  = var.doks_version
-  vpc_uuid = digitalocean_vpc.this.id
-  tags     = concat(local.base_tags, ["role-doks"])
+  count                            = var.enable_doks ? 1 : 0
+  name                             = "${var.name_prefix}-${var.environment}-doks"
+  region                           = var.region
+  version                          = var.doks_version
+  vpc_uuid                         = digitalocean_vpc.this.id
+  destroy_all_associated_resources = var.ephemeral_test
+  tags                             = concat(local.base_tags, ["role-doks"])
 
   node_pool {
     name       = "${var.name_prefix}-cpu-pool"

@@ -50,20 +50,36 @@ spec:
         - name: ai-memory
           image: {{ include "ai-memory.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /data
           securityContext:
             {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          {{- if eq .Values.globalConfigType "enterprise-fed" }}
+          command:
+            - "/usr/bin/env"
+            - "-u"
+            - "AI_MEMORY_DB"
+            - "/usr/local/bin/ai-memory"
+          {{- end }}
           args:
             - "serve"
             - "--host"
             - {{ .Values.aiMemory.bindHost | quote }}
             - "--port"
             - {{ .Values.aiMemory.port | quote }}
-            - "--profile"
-            - {{ .Values.aiMemory.profile | quote }}
-            {{- if eq .Values.globalConfigType "enterprise-fed" }}
-            - "--posture"
-            - "enterprise-federation"
+            - "--tls-cert"
+            - "/keys/runtime/server.crt"
+            - "--tls-key"
+            - "/keys/runtime/server.key"
+            {{- if .Values.threeRole.mainNhi.requireClientCert }}
+            - "--mtls-allowlist"
+            {{- if .Values.threeRole.mainNhi.clientAllowlistConfigMap }}
+            - "/etc/ai-memory/allowlist/{{ .Values.threeRole.mainNhi.clientAllowlistKey }}"
+            {{- else }}
+            - "/keys/runtime/allowlist.txt"
             {{- end }}
+            {{- end }}
+            - "--shutdown-grace-secs"
+            - {{ .Values.aiMemory.terminationGracePeriodSeconds | quote }}
           ports:
             - name: https
               containerPort: {{ .Values.aiMemory.port }}
@@ -79,6 +95,11 @@ spec:
                   key: {{ .Values.secrets.apiKeySecretRef.key | quote }}
             {{- if eq .Values.globalConfigType "enterprise-fed" }}
             - name: AI_MEMORY_PG_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.pgUrlSecretRef.name | quote }}
+                  key: {{ .Values.secrets.pgUrlSecretRef.key | quote }}
+            - name: AI_MEMORY_STORE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.pgUrlSecretRef.name | quote }}
@@ -124,6 +145,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: scratch
+              mountPath: /data/scratch
+            - name: runtime-config
+              mountPath: /etc/ai-memory/config
+              readOnly: true
             - name: runtime-tls
               mountPath: /keys/runtime
               readOnly: true
@@ -147,6 +173,16 @@ spec:
           emptyDir:
             sizeLimit: {{ .Values.aiMemory.cacheSizeLimit }}
           {{- end }}
+        - name: scratch
+          emptyDir:
+            sizeLimit: {{ .Values.aiMemory.scratchSizeLimit }}
+        - name: runtime-config
+          secret:
+            secretName: {{ .Values.secrets.apiKeySecretRef.name | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.secrets.apiKeySecretRef.configTomlKey | default "config.toml" | quote }}
+                path: ai-memory/config.toml
         - name: runtime-tls
           secret:
             secretName: {{ .Values.secrets.runtimeTlsSecretName | quote }}

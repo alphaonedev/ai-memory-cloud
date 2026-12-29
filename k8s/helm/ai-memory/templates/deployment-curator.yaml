@@ -36,8 +36,16 @@ spec:
         - name: curator
           image: {{ include "ai-memory.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /data
           securityContext:
             {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          {{- if eq .Values.globalConfigType "enterprise-fed" }}
+          command:
+            - "/usr/bin/env"
+            - "-u"
+            - "AI_MEMORY_DB"
+            - "/usr/local/bin/ai-memory"
+          {{- end }}
           args:
             - "curator"
             - "--daemon"
@@ -56,6 +64,11 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.curatorPgUrlSecretRef.name | quote }}
                   key: {{ .Values.secrets.curatorPgUrlSecretRef.key | quote }}
+            - name: AI_MEMORY_STORE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.curatorPgUrlSecretRef.name | quote }}
+                  key: {{ .Values.secrets.curatorPgUrlSecretRef.key | quote }}
             {{- end }}
             {{- if .Values.threeRole.backendLlm.apiKeySecretRef.name }}
             - name: AI_MEMORY_LLM_API_KEY
@@ -69,6 +82,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: scratch
+              mountPath: /data/scratch
+            - name: runtime-config
+              mountPath: /etc/ai-memory/config
+              readOnly: true
             - name: runtime-tls
               mountPath: /keys/runtime
               readOnly: true
@@ -79,9 +97,18 @@ spec:
             {{- end }}
       volumes:
         - name: data
-          # Disk-backed scratch/cache directory (NEVER medium: Memory)
+          emptyDir:
+            sizeLimit: {{ .Values.aiMemory.cacheSizeLimit }}
+        - name: scratch
           emptyDir:
             sizeLimit: {{ .Values.aiMemory.scratchSizeLimit }}
+        - name: runtime-config
+          secret:
+            secretName: {{ .Values.secrets.apiKeySecretRef.name | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.secrets.apiKeySecretRef.configTomlKey | default "config.toml" | quote }}
+                path: ai-memory/config.toml
         - name: runtime-tls
           secret:
             secretName: {{ .Values.secrets.runtimeTlsSecretName | quote }}

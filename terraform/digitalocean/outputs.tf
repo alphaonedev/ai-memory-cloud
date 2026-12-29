@@ -26,6 +26,11 @@ output "doks_cluster_id" {
   value       = length(digitalocean_kubernetes_cluster.doks) > 0 ? digitalocean_kubernetes_cluster.doks[0].id : null
 }
 
+output "doks_cluster_name" {
+  description = "Optional DOKS cluster name (when enable_doks = true)."
+  value       = length(digitalocean_kubernetes_cluster.doks) > 0 ? digitalocean_kubernetes_cluster.doks[0].name : null
+}
+
 output "ansible_inventory_group" {
   description = "Matching metal/ansible inventory group for the selected droplet_image."
   value       = var.droplet_image == "ubuntu-24-04-x64" ? "ubuntu_2404_nodes" : "rhel9_rocky9_fedora_nodes"
