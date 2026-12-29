@@ -1,0 +1,60 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+{{ include "ai-memory.validateValues" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-config
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+data:
+  AI_MEMORY_PROFILE: {{ .Values.aiMemory.profile | quote }}
+  AI_MEMORY_BATMAN_MODE: {{ .Values.aiMemory.batmanMode | quote }}
+  {{- if eq .Values.globalConfigType "enterprise-fed" }}
+  AI_MEMORY_POSTURE: "enterprise-federation"
+  AI_MEMORY_ASI_HARD: {{ ternary "true" "false" .Values.aiMemory.asiHard | quote }}
+  AI_MEMORY_PG_APP_ROLE: {{ .Values.pg19.appRole | quote }}
+  {{- if .Values.pg19.externalCnpg.enabled }}
+  AI_MEMORY_PG_CNPG_CLUSTER: {{ .Values.pg19.externalCnpg.clusterName | quote }}
+  AI_MEMORY_PG_HOST: {{ .Values.pg19.externalCnpg.host | quote }}
+  AI_MEMORY_PG_PORT: {{ .Values.pg19.externalCnpg.port | quote }}
+  {{- else }}
+  AI_MEMORY_PG_HOST: {{ printf "%s-pg19" (include "ai-memory.fullname" .) | quote }}
+  AI_MEMORY_PG_PORT: {{ .Values.pg19.port | quote }}
+  {{- end }}
+  {{- else }}
+  AI_MEMORY_DB: "/data/ai-memory.db"
+  AI_MEMORY_DB_SYNCHRONOUS: {{ .Values.aiMemory.dbSynchronous | quote }}
+  {{- end }}
+  # Runtime leaf certs & public verify key (RO mount; CA private key NEVER mounted)
+  AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
+  AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
+  AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
+  AI_MEMORY_TLS_REQUIRE_CLIENT_CERT: {{ ternary "true" "false" .Values.threeRole.mainNhi.requireClientCert | quote }}
+  {{- if eq .Values.globalConfigType "enterprise-fed" }}
+  AI_MEMORY_VERIFY_PUBKEY: "/keys/runtime/operator-verify.pub"
+  {{- end }}
+  {{- if .Values.threeRole.mainNhi.clientAllowlistConfigMap }}
+  AI_MEMORY_TLS_CLIENT_ALLOWLIST: "/etc/ai-memory/allowlist/{{ .Values.threeRole.mainNhi.clientAllowlistKey }}"
+  {{- end }}
+  # Disk-backed scratch, cache & home (ZERO /tmp, /var/tmp, or /dev/shm)
+  AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
+  HOME: "/data/home"
+  TMPDIR: "/data/scratch"
+  # 3-Role 0-GPU Wiring (Topologies T1-T4)
+  AI_MEMORY_TOPOLOGY: {{ .Values.threeRole.topology | quote }}
+  AI_MEMORY_EGRESS_MODE: {{ .Values.threeRole.egressMode | quote }}
+  AI_MEMORY_EMBEDDING_PROVIDER: {{ .Values.threeRole.embeddings.provider | quote }}
+  AI_MEMORY_EMBEDDING_BASE_URL: {{ .Values.threeRole.embeddings.baseUrl | quote }}
+  AI_MEMORY_EMBEDDING_MODEL: {{ .Values.threeRole.embeddings.model | quote }}
+  AI_MEMORY_LLM_BASE_URL: {{ .Values.threeRole.backendLlm.baseUrl | quote }}
+  AI_MEMORY_LLM_MODEL: {{ .Values.threeRole.backendLlm.model | quote }}
+  AI_MEMORY_MCP_ENDPOINT_MODE: {{ .Values.threeRole.mainNhi.mcpEndpointMode | quote }}
+  # Air-gap custom CA & proxy overrides
+  {{ if .Values.global.customCaConfigMap -}}
+  SSL_CERT_FILE: "/etc/ai-memory/custom-ca/{{ .Values.global.customCaKey }}"
+  {{- else }}
+  SSL_CERT_FILE: "/keys/runtime/ca.crt"
+  {{- end }}
+  HTTPS_PROXY: {{ .Values.global.httpsProxy | quote }}
+  NO_PROXY: {{ .Values.global.noProxy | quote }}

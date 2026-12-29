@@ -1,0 +1,51 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Global Config Type 2: enterprise-fed (PG 19 + AGE 1.7 + pgvector 1.0, asi-hard, mTLS, 0-GPU)
+# Usage:
+#   helm install ai-memory ./k8s/helm/ai-memory -f ./k8s/helm/ai-memory/values-enterprise-fed.yaml
+---
+globalConfigType: enterprise-fed
+replicaCount: 2
+
+aiMemory:
+  profile: full
+  batmanMode: enforcing
+  asiHard: true
+
+threeRole:
+  topology: T3-internal-airgap
+  egressMode: air-gapped-internal
+  embeddings:
+    provider: local-cpu
+    model: all-MiniLM-L6-v2
+  mainNhi:
+    mcpEndpointMode: mtls
+    requireClientCert: true
+
+pg19:
+  enabled: true
+  externalCnpg:
+    enabled: false
+  sharedBuffers: 512MB
+  maxConnections: 200
+  persistence:
+    enabled: true
+    accessModes:
+      - ReadWriteOnce
+    size: 50Gi
+
+networkPolicy:
+  enabled: true
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 1Gi
+  limits:
+    cpu: "4"
+    memory: 4Gi

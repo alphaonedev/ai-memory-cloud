@@ -178,6 +178,8 @@ def gate_2_fail_closed_and_secrets(repo_root: Path) -> GateResult:
         repo_root / "digests",
         repo_root / "metal",
         repo_root / "security-policies",
+        repo_root / "k8s",
+        repo_root / "terraform",
     ]
     scanned_files = 0
     for root in scan_roots:
@@ -578,6 +580,50 @@ def gate_6_zero_tmp_tmpfs(repo_root: Path, live: bool = False) -> GateResult:
         tmpl_text = svc_tmpl.read_text(encoding="utf-8")
         if "InaccessiblePaths=/tmp /var/tmp /dev/shm" not in tmpl_text:
             findings.append("ai-memory.service.j2 must enforce InaccessiblePaths=/tmp /var/tmp /dev/shm.")
+
+    helm_root = repo_root / "k8s" / "helm" / "ai-memory"
+    if helm_root.exists():
+        for hfile in sorted(helm_root.rglob("*")):
+            if not hfile.is_file() or hfile.suffix == ".md":
+                continue
+            for lineno, raw_line in enumerate(
+                hfile.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
+            ):
+                stripped = raw_line.strip()
+                if stripped.startswith("#"):
+                    continue
+                if re.search(r"medium:\s*['\"]?Memory['\"]?", stripped):
+                    findings.append(
+                        f"{hfile.relative_to(repo_root)}:{lineno}: forbidden emptyDir medium: Memory (tmpfs)."
+                    )
+                if re.search(r"mountPath:\s*['\"]?(/tmp|/var/tmp|/dev/shm)\b", stripped):
+                    findings.append(
+                        f"{hfile.relative_to(repo_root)}:{lineno}: forbidden /tmp or /dev/shm mountPath."
+                    )
+                if re.search(r"TMPDIR:\s*['\"]?(/tmp|/var/tmp|/dev/shm)\b", stripped):
+                    findings.append(
+                        f"{hfile.relative_to(repo_root)}:{lineno}: TMPDIR points to tmpfs."
+                    )
+
+    tf_root = repo_root / "terraform"
+    if tf_root.exists():
+        for tfile in sorted(tf_root.rglob("*")):
+            if not tfile.is_file() or tfile.suffix not in {".tf", ".tftpl"}:
+                continue
+            for lineno, line in enumerate(tfile.read_text(encoding="utf-8").splitlines(), start=1):
+                stripped = line.strip()
+                if (
+                    stripped.startswith("#")
+                    or stripped.startswith("description ")
+                    or stripped.startswith("description=")
+                    or "startswith(" in stripped
+                    or "error_message" in stripped
+                ):
+                    continue
+                if re.search(r"(^|[\s=\"':])(/tmp|/var/tmp|/dev/shm)(/|\b)", stripped):
+                    findings.append(
+                        f"{tfile.relative_to(repo_root)}:{lineno}: forbidden /tmp, /var/tmp, or /dev/shm reference."
+                    )
 
     if live:
         for forbidden_dir in (Path("/tmp"), Path("/var/tmp"), Path("/dev/shm")):

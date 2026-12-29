@@ -1,0 +1,46 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Global Config Type 1: singleton-cluster (SQLite + WAL, replicas: 1, 0-GPU)
+# Usage:
+#   helm install ai-memory ./k8s/helm/ai-memory -f ./k8s/helm/ai-memory/values-singleton.yaml
+---
+globalConfigType: singleton-cluster
+replicaCount: 1
+
+aiMemory:
+  profile: full
+  batmanMode: enforcing
+  asiHard: false
+  dbSynchronous: FULL
+
+threeRole:
+  topology: T2-hybrid
+  egressMode: air-gapped-internal
+  embeddings:
+    provider: local-cpu
+    model: all-MiniLM-L6-v2
+  mainNhi:
+    mcpEndpointMode: tls
+    requireClientCert: false
+
+pg19:
+  enabled: false
+
+persistence:
+  enabled: true
+  accessModes:
+    - ReadWriteOnce
+  size: 20Gi
+
+# Single-replica SQLite WAL must not install a blocking minAvailable=1 PDB
+podDisruptionBudget:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi

@@ -1,0 +1,58 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-memory.fullname" . }}
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: https
+      protocol: TCP
+      name: https
+  selector:
+    {{- include "ai-memory.selectorLabels" . | nindent 4 }}
+{{- if include "ai-memory.pg19BuiltinEnabled" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-pg19
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pg19
+spec:
+  # PG 19 is strictly cluster-internal; never expose :5432 via LoadBalancer or NodePort
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.pg19.port }}
+      targetPort: postgres
+      protocol: TCP
+      name: postgres
+  selector:
+    {{- include "ai-memory.pg19SelectorLabels" . | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-pg19-headless
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pg19
+spec:
+  clusterIP: None
+  ports:
+    - port: {{ .Values.pg19.port }}
+      targetPort: postgres
+      protocol: TCP
+      name: postgres
+  selector:
+    {{- include "ai-memory.pg19SelectorLabels" . | nindent 4 }}
+{{- end }}

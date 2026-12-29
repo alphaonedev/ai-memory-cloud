@@ -62,7 +62,11 @@ jobs:
       - name: Lint YAML files
         run: |
           yamllint -d "{extends: relaxed, rules: {line-length: {max: 160}}}" \
-            compose metal .github
+            compose metal .github \
+            k8s/helm/ai-memory/Chart.yaml \
+            k8s/helm/ai-memory/values.yaml \
+            k8s/helm/ai-memory/values-singleton.yaml \
+            k8s/helm/ai-memory/values-enterprise-fed.yaml
 
       - name: Validate Ansible playbook syntax (Dual-OS MaaS/VM role)
         working-directory: metal/ansible
@@ -110,6 +114,60 @@ jobs:
             config --quiet
 
       - name: Clean disk-backed CI scratch
+        if: always()
+        run: |
+          python3 -c "import pathlib, shutil; p = pathlib.Path('.local-runs'); shutil.rmtree(p) if p.exists() else None"
+
+  helm-and-terraform-gates:
+    name: Helm Chart & Top-5 Terraform Module Validation
+    runs-on: ubuntu-24.04
+    needs: unit-and-static-gates
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML for rendered manifest verification
+        run: |
+          python3 -m pip install --no-cache-dir pyyaml
+
+      - name: Set up Helm v3
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.4"
+
+      - name: Set up Terraform >= 1.6
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Helm lint & template verification (singleton-cluster, enterprise-fed, OpenShift, CNPG)
+        run: |
+          helm lint --strict k8s/helm/ai-memory
+          helm lint --strict k8s/helm/ai-memory -f k8s/helm/ai-memory/values-singleton.yaml
+          helm lint --strict k8s/helm/ai-memory -f k8s/helm/ai-memory/values-enterprise-fed.yaml
+          python3 -m unittest tests/test_stage3_k8s_terraform.py -v
+
+      - name: Terraform fmt check & offline validate across all Top-5 modules
+        run: |
+          mkdir -p .local-runs/ci-tf-tmp .local-runs/ci-tf-cache
+          export TMPDIR="${PWD}/.local-runs/ci-tf-tmp"
+          export TF_PLUGIN_CACHE_DIR="${PWD}/.local-runs/ci-tf-cache"
+          terraform fmt -check -recursive terraform/
+          for mod in digitalocean aws gcp azure bare-metal; do
+            echo "=== Validating terraform/${mod} ==="
+            TF_DATA_DIR="${PWD}/.local-runs/ci-tf-data/${mod}" \
+              terraform -chdir="terraform/${mod}" init -backend=false -input=false -no-color
+            TF_DATA_DIR="${PWD}/.local-runs/ci-tf-data/${mod}" \
+              terraform -chdir="terraform/${mod}" validate -no-color
+          done
+
+      - name: Clean disk-backed CI Terraform scratch
         if: always()
         run: |
           python3 -c "import pathlib, shutil; p = pathlib.Path('.local-runs'); shutil.rmtree(p) if p.exists() else None"

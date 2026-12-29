@@ -1,0 +1,143 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+{{ if include "ai-memory.pg19BuiltinEnabled" . -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-pg19
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pg19
+spec:
+  serviceName: {{ include "ai-memory.fullname" . }}-pg19-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "ai-memory.pg19SelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ai-memory.pg19SelectorLabels" . | nindent 8 }}
+        ai-memory.alphaone.dev/config-type: {{ .Values.globalConfigType | quote }}
+    spec:
+      serviceAccountName: {{ include "ai-memory.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.pg19.terminationGracePeriodSeconds }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "ai-memory.podSecurityContext" (dict "ctx" .Values.pg19.podSecurityContext "openshift" .Values.openshift.enabled "appArmor" .Values.pg19.appArmorProfile "seLinux" .Values.pg19.seLinuxOptions) | nindent 8 }}
+      containers:
+        - name: pg19
+          image: {{ include "ai-memory.pg19Image" . | quote }}
+          imagePullPolicy: {{ .Values.pg19.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.pg19.securityContext | nindent 12 }}
+          args:
+            - "postgres"
+            - "-c"
+            - "dynamic_shared_memory_type=mmap"
+            - "-c"
+            - "unix_socket_directories=/var/lib/postgresql/run"
+            - "-c"
+            - "ssl=on"
+            - "-c"
+            - "ssl_min_protocol_version=TLSv1.3"
+            - "-c"
+            - "ssl_cert_file=/etc/postgresql/tls/pg-server.crt"
+            - "-c"
+            - "ssl_key_file=/etc/postgresql/tls/pg-server.key"
+            - "-c"
+            - "ssl_ca_file=/etc/postgresql/tls/ca.crt"
+            - "-c"
+            - "shared_preload_libraries=age,vector"
+            - "-c"
+            - "shared_buffers={{ .Values.pg19.sharedBuffers }}"
+            - "-c"
+            - "max_connections={{ .Values.pg19.maxConnections }}"
+            - "-c"
+            - "password_encryption=scram-sha-256"
+          ports:
+            - name: postgres
+              containerPort: {{ .Values.pg19.port }}
+              protocol: TCP
+          env:
+            - name: PGDATA
+              value: "/var/lib/postgresql/data/pgdata"
+            - name: TMPDIR
+              value: "/var/lib/postgresql/run/scratch"
+            - name: POSTGRES_DB
+              value: {{ .Values.pg19.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.pg19.adminRole | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.pgAdminPasswordSecretRef.name | quote }}
+                  key: {{ .Values.secrets.pgAdminPasswordSecretRef.key | quote }}
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - "-h"
+                - "/var/lib/postgresql/run"
+                - "-p"
+                - {{ .Values.pg19.port | quote }}
+                - "-U"
+                - {{ .Values.pg19.adminRole | quote }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - "-h"
+                - "/var/lib/postgresql/run"
+                - "-p"
+                - {{ .Values.pg19.port | quote }}
+                - "-U"
+                - {{ .Values.pg19.adminRole | quote }}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.pg19.resources | nindent 12 }}
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: pgrun
+              mountPath: /var/lib/postgresql/run
+            - name: pg-tls
+              mountPath: /etc/postgresql/tls
+              readOnly: true
+      volumes:
+        - name: pgrun
+          # Disk-backed socket & scratch directory (ZERO /dev/shm, NEVER medium: Memory)
+          emptyDir:
+            sizeLimit: {{ .Values.pg19.runDirSizeLimit }}
+        - name: pg-tls
+          secret:
+            secretName: {{ .Values.secrets.pgTlsSecretName | quote }}
+            defaultMode: 0440
+  {{- if .Values.pg19.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes:
+          {{- range .Values.pg19.persistence.accessModes }}
+          - {{ . | quote }}
+          {{- end }}
+        {{- if .Values.pg19.persistence.storageClassName }}
+        storageClassName: {{ .Values.pg19.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.pg19.persistence.size | quote }}
+  {{- end }}
+{{- end }}

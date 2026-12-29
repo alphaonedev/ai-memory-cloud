@@ -1,0 +1,95 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+{{ if .Values.curator.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-memory.fullname" . }}-curator
+  labels:
+    {{- include "ai-memory.labels" . | nindent 4 }}
+    app.kubernetes.io/component: curator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "ai-memory.curatorSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      labels:
+        {{- include "ai-memory.curatorSelectorLabels" . | nindent 8 }}
+        ai-memory.alphaone.dev/config-type: {{ .Values.globalConfigType | quote }}
+    spec:
+      serviceAccountName: {{ include "ai-memory.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken | default false }}
+      terminationGracePeriodSeconds: {{ .Values.aiMemory.terminationGracePeriodSeconds }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "ai-memory.podSecurityContext" (dict "ctx" .Values.security.podSecurityContext "openshift" .Values.openshift.enabled "appArmor" .Values.security.appArmorProfile "seLinux" .Values.security.seLinuxOptions) | nindent 8 }}
+      containers:
+        - name: curator
+          image: {{ include "ai-memory.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          args:
+            - "curator"
+            - "--daemon"
+          envFrom:
+            - configMapRef:
+                name: {{ include "ai-memory.fullname" . }}-config
+          env:
+            - name: AI_MEMORY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.apiKeySecretRef.name | quote }}
+                  key: {{ .Values.secrets.apiKeySecretRef.key | quote }}
+            {{- if eq .Values.globalConfigType "enterprise-fed" }}
+            - name: AI_MEMORY_PG_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.curatorPgUrlSecretRef.name | quote }}
+                  key: {{ .Values.secrets.curatorPgUrlSecretRef.key | quote }}
+            {{- end }}
+            {{- if .Values.threeRole.backendLlm.apiKeySecretRef.name }}
+            - name: AI_MEMORY_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.threeRole.backendLlm.apiKeySecretRef.name | quote }}
+                  key: {{ .Values.threeRole.backendLlm.apiKeySecretRef.key | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.curator.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: runtime-tls
+              mountPath: /keys/runtime
+              readOnly: true
+            {{- if .Values.global.customCaConfigMap }}
+            - name: custom-ca
+              mountPath: /etc/ai-memory/custom-ca
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          # Disk-backed scratch/cache directory (NEVER medium: Memory)
+          emptyDir:
+            sizeLimit: {{ .Values.aiMemory.scratchSizeLimit }}
+        - name: runtime-tls
+          secret:
+            secretName: {{ .Values.secrets.runtimeTlsSecretName | quote }}
+            defaultMode: 0440
+        {{- if .Values.global.customCaConfigMap }}
+        - name: custom-ca
+          configMap:
+            name: {{ .Values.global.customCaConfigMap | quote }}
+            defaultMode: 0444
+        {{- end }}
+{{- end }}

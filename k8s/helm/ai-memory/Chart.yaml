@@ -1,0 +1,32 @@
+# Copyright 2026 AlphaOne LLC
+# SPDX-License-Identifier: Apache-2.0
+---
+apiVersion: v2
+name: ai-memory
+description: >-
+  Production hardened Kubernetes Helm chart for ai-memory supporting both
+  singleton-cluster (SQLite + WAL) and enterprise-fed (PG 19 + AGE 1.7 +
+  pgvector 1.0, asi-hard, mTLS, 0-GPU T1-T4) under PSS restricted and
+  OpenShift restricted-v2.
+type: application
+version: 1.0.5
+appVersion: "1.0.5"
+kubeVersion: ">=1.28.0-0"
+home: https://alphaonedev.github.io/ai-memory-cloud/
+sources:
+  - https://github.com/alphaonedev/ai-memory-cloud
+  - https://github.com/alphaonedev/ai-memory-mcp
+keywords:
+  - ai-memory
+  - mcp
+  - kubernetes
+  - openshift
+  - postgresql
+  - security
+maintainers:
+  - name: AlphaOne LLC
+    url: https://github.com/alphaonedev
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/securityUpdates: "true"
+  ai-memory.alphaone.dev/fips-disclosure: "non-fips-ring-debian12"

@@ -1,0 +1,35 @@
+{{- /*
+Copyright 2026 AlphaOne LLC
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+ai-memory ({{ .Chart.AppVersion }}) deployed in {{ .Values.globalConfigType | quote }} mode.
+
+Release:   {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+Service:   {{ include "ai-memory.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+Topology:  {{ .Values.threeRole.topology }} (egress: {{ .Values.threeRole.egressMode }})
+Image:     {{ include "ai-memory.image" . }}
+{{- if include "ai-memory.pg19BuiltinEnabled" . }}
+PG 19:     {{ include "ai-memory.pg19Image" . }} (mmap, TLSv1.3, internal ClusterIP)
+{{- else if and (eq .Values.globalConfigType "enterprise-fed") .Values.pg19.externalCnpg.enabled }}
+PG 19:     External CloudNativePG cluster {{ .Values.pg19.externalCnpg.clusterName }} ({{ .Values.pg19.externalCnpg.host }}:{{ .Values.pg19.externalCnpg.port }})
+{{- else }}
+Storage:   SQLite + WAL (FULL) on single-writer RWO PVC (replicas=1)
+{{- end }}
+
+Required Out-of-Band Secrets (provision via External Secrets Operator, CSI KMS, or SealedSecrets):
+  - API Key Secret:     {{ .Values.secrets.apiKeySecretRef.name }} (key: {{ .Values.secrets.apiKeySecretRef.key }}, >=32 chars)
+  - Runtime TLS Secret: {{ .Values.secrets.runtimeTlsSecretName }} (RO leaf server.crt, server.key, ca.crt; NEVER operator CA private key)
+{{- if eq .Values.globalConfigType "enterprise-fed" }}
+  - PG19 DSN Secret:    {{ .Values.secrets.pgUrlSecretRef.name }} (key: {{ .Values.secrets.pgUrlSecretRef.key }}, MUST include sslmode=verify-full)
+{{- if include "ai-memory.pg19BuiltinEnabled" . }}
+  - PG19 Admin Secret:  {{ .Values.secrets.pgAdminPasswordSecretRef.name }} (key: {{ .Values.secrets.pgAdminPasswordSecretRef.key }})
+  - PG19 TLS Secret:    {{ .Values.secrets.pgTlsSecretName }} (RO leaf pg-server.crt, pg-server.key, ca.crt)
+{{- end }}
+{{- end }}
+
+Security Posture:
+  - PodSecurity Standard: restricted{{ if .Values.openshift.enabled }} + OpenShift restricted-v2 SCC{{ end }}
+  - Zero /tmp, /var/tmp, /dev/shm, or tmpfs mounts (disk-backed emptyDir/PVC only)
+  - Default-deny NetworkPolicy: {{ ternary "ENABLED" "DISABLED" .Values.networkPolicy.enabled }}
+  - Cryptographic disclosure: v1.0.5 uses non-FIPS ring/rustls on Debian 12.

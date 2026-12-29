@@ -216,6 +216,7 @@ class TestRepoSyntaxAndSPDX(unittest.TestCase):
             and p.suffix in {".yml", ".yaml"}
             and ".git" not in p.parts
             and ".local-runs" not in p.parts
+            and not ("k8s" in p.parts and "templates" in p.parts)
         )
         self.assertGreaterEqual(len(yaml_files), 15)
         for yml in yaml_files:
