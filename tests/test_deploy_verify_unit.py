@@ -91,7 +91,7 @@ class TestNegativeGateCatches(unittest.TestCase):
         sc_compose = fake_repo / "compose" / "singleton-cluster" / "compose.yml"
         text = sc_compose.read_text(encoding="utf-8")
         mutated = text.replace(
-            '"${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.4.env}"',
+            '"${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.5.env}"',
             '"ghcr.io/alphaonedev/ai-memory:latest"',
             1,
         )

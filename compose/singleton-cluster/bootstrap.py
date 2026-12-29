@@ -165,10 +165,15 @@ def generate_tls_bundle(
     os.chmod(runtime_ca_crt, 0o644)
 
 
-def write_env_file(env_path: Path, template_path: Path, port: int, force: bool) -> bool:
-    """Create 0600 .env with generated >=32-char AI_MEMORY_API_KEY. Returns True if created."""
+def write_env_file(env_path: Path, template_path: Path, port: int, force: bool) -> tuple[bool, str]:
+    """Create 0600 .env with generated >=32-char AI_MEMORY_API_KEY. Returns (created, api_key)."""
     if env_path.exists() and not force:
-        return False
+        existing_key = ""
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            if raw_line.startswith("AI_MEMORY_API_KEY="):
+                existing_key = raw_line.split("=", 1)[1].strip().strip('"').strip("'")
+                break
+        return False, existing_key
 
     api_key = secrets.token_urlsafe(API_KEY_TOKEN_BYTES)
     if len(api_key) < MIN_API_KEY_LENGTH:
@@ -209,7 +214,31 @@ def write_env_file(env_path: Path, template_path: Path, port: int, force: bool) 
     except Exception:
         raise
     os.chmod(env_path, 0o600)
-    return True
+    return True, api_key
+
+
+def write_runtime_config(config_path: Path, api_key: str, force: bool) -> None:
+    """Write top-level api_key in config.toml (required by ai-memory serve on 0.0.0.0)."""
+    if not api_key:
+        return
+    if config_path.exists() and not force:
+        return
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(config_path.parent.parent, 0o2770)
+    os.chmod(config_path.parent, 0o2770)
+    content = (
+        "# Copyright 2026 AlphaOne LLC\n"
+        "# SPDX-License-Identifier: Apache-2.0\n"
+        "# Managed by compose/singleton-cluster/bootstrap.py\n"
+        f'api_key = "{api_key}"\n'
+        "\n"
+        "[deployment]\n"
+        'shape = "singleton"\n'
+    )
+    fd = os.open(str(config_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(content)
+    os.chmod(config_path, 0o640)
 
 
 def build_mcp_client_config(hostname: str, port: int, runtime_certs_dir: Path) -> dict[str, object]:
@@ -277,7 +306,17 @@ def bootstrap_stack(
 
     env_path = base_dir / ".env"
     template_path = base_dir / ".env.example"
-    env_created = write_env_file(env_path=env_path, template_path=template_path, port=port, force=force)
+    env_created, api_key = write_env_file(env_path=env_path, template_path=template_path, port=port, force=force)
+    config_path = home_dir / ".config" / "ai-memory" / "config.toml"
+    write_runtime_config(config_path=config_path, api_key=api_key, force=force)
+
+    # Align container ownership (65532:0 for /data, 0:0 for RO /keys/runtime) when run as root
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        for p in [data_dir, *data_dir.rglob("*")]:
+            os.chown(p, 65532, 0)
+        for p in [runtime_certs_dir, *runtime_certs_dir.rglob("*")]:
+            os.chown(p, 0, 0)
+
     mcp_config = build_mcp_client_config(hostname=hostname, port=port, runtime_certs_dir=runtime_certs_dir)
 
     return {
@@ -332,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  Runtime certs (RO mount) : {summary['runtime_certs_dir']}")
     print(f"  Env file (0600)          : {summary['env_path']}  [secret redacted from stdout]")
     print("\nStart stack:")
-    print("  docker compose --env-file ../../digests/v1.0.4.env --env-file .env up -d")
+    print("  docker compose --env-file ../../digests/v1.0.5.env --env-file .env up -d")
     print("\nCopy-paste MCP client configuration (load AI_MEMORY_API_KEY from .env):")
     print(json.dumps(summary["mcp_client_config"], indent=2))
     return 0

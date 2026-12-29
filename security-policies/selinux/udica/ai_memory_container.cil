@@ -9,15 +9,20 @@
     (blockinherit container)
     (blockinherit restricted_net_container)
 
-    ; Bind MCP/HTTPS :9077 and connect to PG19 (:5432) and topology-allowed HTTPS (:443)
+    ; Bind MCP/HTTPS :9077 (unreserved_port_t or ai_memory_port_t when host policy is loaded)
+    ; and connect to PG19 (:5432) and topology-allowed HTTPS (:443)
     (allow process http_port_t (tcp_socket (name_connect)))
     (allow process postgresql_port_t (tcp_socket (name_connect)))
     (allow process unreserved_port_t (tcp_socket (name_bind)))
+    (optional ai_memory_host_port_opt
+        (allow process ai_memory_port_t (tcp_socket (name_bind)))
+    )
 
-    ; Persistent /data (SQLite WAL map/lock/unlink + embedder cache + disk-backed scratch)
+    ; Persistent /data (SQLite WAL map/lock/unlink + atomic key link + embedder cache symlinks + scratch)
     ; and RO /keys/runtime labeled with Podman :Z / :z MCS categories
-    (allow process container_file_t (dir (getattr ioctl lock open read search write add_name remove_name create)))
-    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename setattr)))
+    (allow process container_file_t (dir (getattr ioctl lock open read search write add_name remove_name create rmdir)))
+    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename link setattr)))
+    (allow process container_file_t (lnk_file (getattr open read create unlink)))
 
     ; CPU & trust anchor reads inside container
     (allow process proc_t (file (getattr open read)))

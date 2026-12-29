@@ -13,21 +13,34 @@ profile docker-ai-memory-pg19 flags=(attach_disconnected,mediate_deleted) {
 
   deny capability,
 
+  signal (send, receive) peer=docker-ai-memory-pg19,
+  signal receive peer=unconfined,
+  signal receive peer=runc,
+  unix peer=(label=docker-ai-memory-pg19),
+
   network inet stream,
   network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
   network unix stream,
   network unix dgram,
   deny network raw,
   deny network packet,
 
   # PostgreSQL 19 binaries + Apache AGE 1.7 & pgvector 1.0 shared libraries
-  /usr/lib/postgresql/19/bin/postgres mr,
+  / r,
+  /usr/lib/postgresql/19/bin/postgres mrix,
   /usr/lib/postgresql/19/bin/pg_isready mr,
   /usr/lib/postgresql/19/lib/*.so mr,
   /usr/lib/postgresql/19/lib/age.so mr,
   /usr/lib/postgresql/19/lib/vector.so mr,
   /usr/share/postgresql/19/** r,
+  /usr/share/locale/** r,
+  /usr/share/zoneinfo/** r,
   /etc/ssl/certs/** r,
+  /etc/ssl/openssl.cnf r,
+  /etc/nsswitch.conf r,
+  /etc/gai.conf r,
   /etc/resolv.conf r,
   /etc/hosts r,
   /etc/passwd r,
@@ -39,10 +52,12 @@ profile docker-ai-memory-pg19 flags=(attach_disconnected,mediate_deleted) {
   /proc/stat r,
   @{PROC}/@{pid}/** r,
   /sys/devices/system/cpu/** r,
+  /sys/devices/system/node/ r,
+  /sys/devices/system/node/** r,
 
-  # Persistent PGDATA, mmap dynamic shared memory, and disk-backed sockets
+  # Persistent PGDATA (with WAL link), mmap dynamic shared memory, and disk-backed sockets
   /var/lib/postgresql/data/ r,
-  /var/lib/postgresql/data/** rwkm,
+  /var/lib/postgresql/data/** rwkml,
   /var/lib/postgresql/run/ r,
   /var/lib/postgresql/run/** rwkm,
 
@@ -51,17 +66,17 @@ profile docker-ai-memory-pg19 flags=(attach_disconnected,mediate_deleted) {
   /etc/postgresql/tls/** r,
   deny /etc/postgresql/tls/** w,
 
-  # Explicit kernel-enforced denials (zero /tmp, zero /dev/shm, isolated from app keys/data)
-  deny /tmp/** rwkmlx,
-  deny /var/tmp/** rwkmlx,
-  deny /dev/shm/** rwkmlx,
-  deny /keys/** rwkml,
-  deny /data/** rwkml,
-  deny /bin/sh rx,
-  deny /bin/bash rx,
-  deny /usr/bin/sh rx,
-  deny /usr/bin/bash rx,
-  deny /usr/bin/dash rx,
-  deny @{PROC}/sys/** w,
-  deny @{PROC}/kcore r,
+  # Explicit kernel-enforced audited denials (zero /tmp, zero /dev/shm, isolated from app keys/data)
+  audit deny /tmp/** rwkmlx,
+  audit deny /var/tmp/** rwkmlx,
+  audit deny /dev/shm/** rwkmlx,
+  audit deny /keys/** rwkml,
+  audit deny /data/** rwkml,
+  audit deny /bin/sh rx,
+  audit deny /bin/bash rx,
+  audit deny /usr/bin/sh rx,
+  audit deny /usr/bin/bash rx,
+  audit deny /usr/bin/dash rx,
+  audit deny @{PROC}/sys/** w,
+  audit deny @{PROC}/kcore r,
 }

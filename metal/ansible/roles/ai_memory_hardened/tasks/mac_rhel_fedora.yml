@@ -8,11 +8,19 @@
 # - lib_t context lock on age.so & vector.so (Audit Lock #7)
 # - firewalld drop zone with minimal ingress/egress rich rules
 
-- name: Install SELinux policy build tools, auditd, and firewalld
+- name: Enable EPEL repository on RHEL/Rocky/Alma for udica SELinux container templates
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+  when: ansible_facts['distribution'] != 'Fedora'
+
+- name: Install SELinux policy build tools, udica, auditd, and firewalld
   ansible.builtin.dnf:
     name:
       - policycoreutils-python-utils
       - selinux-policy-devel
+      - container-selinux
+      - udica
       - audit
       - firewalld
     state: present
@@ -81,7 +89,7 @@
     - postgresql_age_local.pp
   changed_when: true
 
-- name: Install compiled SELinux .pp and Podman udica .cil modules
+- name: Install compiled SELinux .pp modules
   ansible.builtin.command:
     argv:
       - semodule
@@ -90,8 +98,17 @@
   loop:
     - ai_memory.pp
     - postgresql_age_local.pp
-    - ai_memory_container.cil
-    - ai_memory_pg19_container.cil
+  changed_when: true
+
+- name: Install Podman udica SELinux .cil modules with base templates
+  ansible.builtin.command:
+    argv:
+      - semodule
+      - -i
+      - /usr/share/udica/templates/base_container.cil
+      - /usr/share/udica/templates/net_container.cil
+      - /var/lib/ai-memory-selinux-build/ai_memory_container.cil
+      - /var/lib/ai-memory-selinux-build/ai_memory_pg19_container.cil
   changed_when: true
 
 - name: Label ai-memory TCP port {{ ai_memory_http_port }} as ai_memory_port_t
@@ -139,6 +156,20 @@
     - "{{ ai_memory_data_dir }}"
     - "{{ ai_memory_runtime_certs_dir }}"
     - "{{ ai_memory_operator_ca_dir }}"
+  changed_when: true
+
+- name: Check whether ai-memory binary exists for SELinux exec context labeling
+  ansible.builtin.stat:
+    path: "{{ ai_memory_binary_path }}"
+  register: ai_memory_binary_stat
+
+- name: Restore SELinux ai_memory_exec_t context on ai-memory binary
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -F
+      - "{{ ai_memory_binary_path }}"
+  when: ai_memory_binary_stat.stat.exists
   changed_when: true
 
 - name: Configure firewalld strict zone allowing ai-memory HTTPS port

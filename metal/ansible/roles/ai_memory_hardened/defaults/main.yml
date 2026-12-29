@@ -60,6 +60,6 @@ ai_memory_pg_url: ""
 ai_memory_pg_shared_buffers: 512MB
 ai_memory_pg_max_connections: 200
 
-# MAC policy source root inside ai-memory-cloud repo
-ai_memory_policies_src_dir: "{{ playbook_dir }}/../../security-policies"
+# MAC policy source root inside ai-memory-cloud repo (playbook_dir is metal/ansible/playbooks)
+ai_memory_policies_src_dir: "{{ playbook_dir }}/../../../security-policies"
 ai_memory_manage_service_start: true

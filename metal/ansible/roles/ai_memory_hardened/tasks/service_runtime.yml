@@ -15,6 +15,43 @@
   no_log: true
   notify: Restart ai-memory
 
+- name: Ensure disk-backed ai-memory XDG config directories exist (zero /tmp)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ai_memory_uid }}"
+    group: "{{ ai_memory_gid }}"
+    mode: "2770"
+  loop:
+    - "{{ ai_memory_data_dir }}/home/.config"
+    - "{{ ai_memory_data_dir }}/home/.config/ai-memory"
+
+- name: Render 0640 ai-memory config.toml with top-level api_key (no_log enforced)
+  ansible.builtin.copy:
+    dest: "{{ ai_memory_data_dir }}/home/.config/ai-memory/config.toml"
+    owner: "{{ ai_memory_uid }}"
+    group: "{{ ai_memory_gid }}"
+    mode: "0640"
+    content: |
+      # Copyright 2026 AlphaOne LLC
+      # SPDX-License-Identifier: Apache-2.0
+      # Managed by Ansible role ai_memory_hardened
+      api_key = "{{ ai_memory_api_key }}"
+
+      [deployment]
+      shape = "{{ 'federated' if ai_memory_mode == 'enterprise-fed' else 'singleton' }}"
+  no_log: true
+  notify: Restart ai-memory
+
+- name: Restore SELinux ai_memory_data_t label on rendered config.toml
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -RF
+      - "{{ ai_memory_data_dir }}/home/.config"
+  when: ansible_facts['os_family'] == 'RedHat'
+  changed_when: true
+
 - name: Render PostgreSQL 19 hardened mmap + hostssl configuration (enterprise-fed)
   when: ai_memory_mode == 'enterprise-fed'
   block:

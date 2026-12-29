@@ -42,23 +42,23 @@ profile postgresql-19 /usr/lib/postgresql/19/bin/postgres flags=(enforce) {
   /etc/postgresql/19/tls/** r,
   deny /etc/postgresql/19/tls/** w,
 
-  # Persistent PGDATA, mmap dynamic shared memory (pg_dynshmem), and disk-backed sockets
+  # Persistent PGDATA (with WAL link), mmap dynamic shared memory (pg_dynshmem), and disk-backed sockets
   /var/lib/postgresql/19/main/ r,
-  /var/lib/postgresql/19/main/** rwkm,
+  /var/lib/postgresql/19/main/** rwkml,
   /var/lib/postgresql/19/main/pg_dynshmem/** rwkm,
   /var/lib/postgresql/19/run/ r,
   /var/lib/postgresql/19/run/** rwk,
   /var/log/postgresql/** rw,
 
-  # Explicit kernel-enforced denials (zero /tmp, zero /dev/shm, cross-domain isolation)
-  deny /tmp/** rwkmlx,
-  deny /var/tmp/** rwkmlx,
-  deny /dev/shm/** rwkmlx,
-  deny /etc/ai-memory/** rwkml,
-  deny /var/lib/ai-memory/** rwkml,
-  deny /bin/sh rx,
-  deny /bin/bash rx,
-  deny /usr/bin/sh rx,
-  deny /usr/bin/bash rx,
-  deny /usr/bin/dash rx,
+  # Explicit kernel-enforced audited denials (zero /tmp, zero /dev/shm, cross-domain isolation)
+  audit deny /tmp/** rwkmlx,
+  audit deny /var/tmp/** rwkmlx,
+  audit deny /dev/shm/** rwkmlx,
+  audit deny /etc/ai-memory/** rwkml,
+  audit deny /var/lib/ai-memory/** rwkml,
+  audit deny /bin/sh rx,
+  audit deny /bin/bash rx,
+  audit deny /usr/bin/sh rx,
+  audit deny /usr/bin/bash rx,
+  audit deny /usr/bin/dash rx,
 }

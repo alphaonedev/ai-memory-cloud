@@ -15,7 +15,7 @@
     ; Persistent PGDATA, dynamic_shared_memory_type=mmap (pg_dynshmem), disk-backed sockets,
     ; and RO hostssl TLS certs labeled with private Podman :Z MCS categories
     (allow process container_file_t (dir (getattr ioctl lock open read search write add_name remove_name create)))
-    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename setattr)))
+    (allow process container_file_t (file (getattr ioctl lock map open read write append create unlink rename link setattr)))
     (allow process container_file_t (sock_file (create unlink getattr setattr write)))
 
     ; Load Apache AGE 1.7 (age.so) & pgvector 1.0 (vector.so) shared libraries

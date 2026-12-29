@@ -130,6 +130,8 @@
     - "{{ ai_memory_data_dir }}"
     - "{{ ai_memory_data_dir }}/cache"
     - "{{ ai_memory_data_dir }}/home"
+    - "{{ ai_memory_data_dir }}/home/.config"
+    - "{{ ai_memory_data_dir }}/home/.config/ai-memory"
     - "{{ ai_memory_data_dir }}/scratch"
 
 - name: Create RO-only runtime leaf cert directory (root:0, 0750)

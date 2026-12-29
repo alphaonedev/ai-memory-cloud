@@ -18,7 +18,7 @@ require {
     type cert_t;
     type tmp_t;
     type tmpfs_t;
-    class file { open read write create unlink getattr setattr lock map execute };
+    class file { open read write create unlink rename link getattr setattr lock map execute };
     class dir { open read write search getattr add_name remove_name };
     class sock_file { create unlink getattr setattr write };
 }
@@ -31,7 +31,7 @@ allow postgresql_t cert_t:dir { open read search getattr };
 allow postgresql_t cert_t:file { open read getattr };
 
 # Disk-backed dynamic_shared_memory_type=mmap (pg_dynshmem) & unix_socket_directories
-allow postgresql_t postgresql_db_t:file { create open read write unlink getattr setattr lock map };
+allow postgresql_t postgresql_db_t:file { create open read write unlink rename link getattr setattr lock map };
 allow postgresql_t postgresql_var_run_t:dir { open read write search getattr add_name remove_name };
 allow postgresql_t postgresql_var_run_t:sock_file { create unlink getattr setattr write };
 
