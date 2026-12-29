@@ -12,6 +12,7 @@
 policy_module(ai_memory, 1.0.4)
 
 require {
+    type init_t;
     type postgresql_t;
     type postgresql_db_t;
     type postgresql_port_t;
@@ -22,14 +23,24 @@ require {
     type bin_t;
     type shell_exec_t;
     class tcp_socket { name_bind name_connect create bind listen accept read write getattr setattr getopt setopt shutdown };
-    class file { create open read write append getattr setattr unlink rename lock map execute };
-    class dir { create open read write search getattr setattr add_name remove_name };
+    class udp_socket { create connect read write getattr setattr getopt setopt };
+    class unix_stream_socket { create connect bind listen accept read write getattr setattr getopt setopt shutdown };
+    class unix_dgram_socket { create connect bind read write getattr setattr getopt setopt };
+    class netlink_route_socket { create bind getattr nlmsg_read read write };
+    class process { signal signull getsched setsched };
+    class process2 { nnp_transition nosuid_transition };
+    class fifo_file { read write getattr ioctl };
+    class file { create open read write append getattr setattr unlink rename link lock map ioctl execute };
+    class lnk_file { create read getattr unlink };
+    class dir { create open read write search getattr setattr add_name remove_name rmdir };
 }
 
 # Domain and file/port types
 type ai_memory_t;
 type ai_memory_exec_t;
 init_daemon_domain(ai_memory_t, ai_memory_exec_t)
+# Allow systemd (init_t) with NoNewPrivileges=true to transition into confined ai_memory_t
+allow init_t ai_memory_t:process2 { nnp_transition nosuid_transition };
 
 type ai_memory_data_t;
 files_type(ai_memory_data_t)
@@ -43,23 +54,39 @@ files_type(ai_memory_ca_key_t)
 type ai_memory_port_t;
 corenet_port(ai_memory_port_t)
 
-# Persistent data + SQLite WAL (.db, .db-wal, .db-shm) + embedder cache + disk-backed scratch
-allow ai_memory_t ai_memory_data_t:dir { create open read write search getattr setattr add_name remove_name };
-allow ai_memory_t ai_memory_data_t:file { create open read write append getattr setattr unlink rename lock map };
+# Persistent data + SQLite WAL (.db, .db-wal, .db-shm) + atomic key link + embedder cache symlinks + disk-backed scratch
+allow ai_memory_t ai_memory_data_t:dir { create open read write search getattr setattr add_name remove_name rmdir };
+allow ai_memory_t ai_memory_data_t:file { create open read write append getattr setattr unlink rename link lock map ioctl };
+allow ai_memory_t ai_memory_data_t:lnk_file { create read getattr unlink };
 
 # RO-only runtime leaf certs and verification public keys (Audit Lock #2)
 allow ai_memory_t ai_memory_key_t:dir { open read search getattr };
 allow ai_memory_t ai_memory_key_t:file { open read getattr };
 
-# System trust store, DNS, and /proc/cpuinfo + /sys/devices/system/cpu
+# Directory traversal (/var -> /var/lib -> /var/lib/ai-memory), system trust store, DNS, /etc, cgroup & CPU topology
+files_search_var(ai_memory_t)
+files_search_var_lib(ai_memory_t)
+files_read_etc_files(ai_memory_t)
+files_read_usr_files(ai_memory_t)
+fs_getattr_xattr_fs(ai_memory_t)
+fs_read_cgroup_files(ai_memory_t)
 miscfiles_read_generic_certs(ai_memory_t)
 sysnet_dns_name_resolve(ai_memory_t)
 kernel_read_system_state(ai_memory_t)
 dev_read_sysfs(ai_memory_t)
 dev_read_urand(ai_memory_t)
 
-# Network: bind :9077 (ai_memory_port_t), connect to PG19 (:5432), optional HTTPS (:443)
+# Process self-signals, thread scheduling, pipes, and local sockets required by Rust/Tokio runtime
+allow ai_memory_t self:process { signal signull getsched setsched };
+allow ai_memory_t self:fifo_file { read write getattr ioctl };
+allow ai_memory_t self:udp_socket { create connect read write getattr setattr getopt setopt };
+allow ai_memory_t self:unix_stream_socket { create connect bind listen accept read write getattr setattr getopt setopt shutdown };
+allow ai_memory_t self:unix_dgram_socket { create connect bind read write getattr setattr getopt setopt };
+allow ai_memory_t self:netlink_route_socket { create bind getattr nlmsg_read read write };
+
+# Network: bind :9077 (ai_memory_port_t) on generic node, connect to PG19 (:5432), optional HTTPS (:443)
 allow ai_memory_t self:tcp_socket { create bind listen accept read write getattr setattr getopt setopt shutdown };
+corenet_tcp_bind_generic_node(ai_memory_t)
 allow ai_memory_t ai_memory_port_t:tcp_socket name_bind;
 allow ai_memory_t postgresql_port_t:tcp_socket name_connect;
 allow ai_memory_t http_port_t:tcp_socket name_connect;

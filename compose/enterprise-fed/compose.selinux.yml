@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # RHEL 9 / Rocky 9 LTS & Fedora SELinux Enforcing + Podman sVirt MCS overlay.
-# Prerequisite: install both udica CIL modules before boot:
-#   sudo semodule -i ../../security-policies/selinux/udica/ai_memory_container.cil
-#   sudo semodule -i ../../security-policies/selinux/udica/ai_memory_pg19_container.cil
+# Prerequisite: install udica base templates + both container CIL modules before boot:
+#   sudo semodule -i /usr/share/udica/templates/base_container.cil \
+#     /usr/share/udica/templates/net_container.cil \
+#     ../../security-policies/selinux/udica/ai_memory_container.cil \
+#     ../../security-policies/selinux/udica/ai_memory_pg19_container.cil
 #
 # Podman Volume Label Discipline (Audit Lock #7):
 # - :Z (private unshared MCS label) for single-container PG19 data, run, and PG certs

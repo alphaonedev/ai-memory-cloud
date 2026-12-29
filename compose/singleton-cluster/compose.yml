@@ -9,20 +9,21 @@
 #
 # Usage:
 #   python3 bootstrap.py
-#   docker compose --env-file ../../digests/v1.0.4.env --env-file .env up -d
+#   docker compose --env-file ../../digests/v1.0.5.env --env-file .env up -d
 #   # Ubuntu 24.04 AppArmor overlay:
-#   docker compose --env-file ../../digests/v1.0.4.env --env-file .env -f compose.yml -f compose.apparmor.yml up -d
+#   docker compose --env-file ../../digests/v1.0.5.env --env-file .env -f compose.yml -f compose.apparmor.yml up -d
 #   # RHEL 9 / Rocky 9 / Fedora Podman SELinux overlay:
-#   podman compose --env-file ../../digests/v1.0.4.env --env-file .env -f compose.yml -f compose.selinux.yml up -d
+#   podman compose --env-file ../../digests/v1.0.5.env --env-file .env -f compose.yml -f compose.selinux.yml up -d
 
 name: ai-memory-singleton
 
 services:
   ai-memory:
-    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.4.env}"
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.5.env}"
     container_name: ai-memory-singleton
     restart: unless-stopped
     user: "${AI_MEMORY_UID_GID:-65532:0}"
+    working_dir: /data
     read_only: true
     cap_drop:
       - ALL
@@ -36,8 +37,12 @@ services:
       - "${AI_MEMORY_BIND_HOST:-0.0.0.0}"
       - "--port"
       - "9077"
-      - "--profile"
-      - "${AI_MEMORY_PROFILE:-full}"
+      - "--tls-cert"
+      - "/keys/runtime/server.crt"
+      - "--tls-key"
+      - "/keys/runtime/server.key"
+      - "--shutdown-grace-secs"
+      - "90"
     environment:
       # Core SQLite + WAL durability (single-writer RWO block storage only)
       AI_MEMORY_DB: "/data/ai-memory.db"
@@ -45,8 +50,10 @@ services:
       AI_MEMORY_PROFILE: "${AI_MEMORY_PROFILE:-full}"
       # Batman Mode Forms 1-7 enforcement
       AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
-      # Fail-closed auth & TLS (API key >= 32 chars injected via 0600 .env / KMS)
+      # Fail-closed auth & TLS (API key >= 32 chars injected via 0600 .env / KMS + config.toml)
       AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be set via bootstrap.py or KMS}"
+      AI_MEMORY_REQUIRE_API_KEY: "1"
+      AI_MEMORY_REQUIRE_TLS: "1"
       AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
       AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
       AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
@@ -54,6 +61,7 @@ services:
       # Disk-backed cache & scratch (zero /tmp, /var/tmp, or /dev/shm)
       AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
       HOME: "/data/home"
+      XDG_CONFIG_HOME: "/data/home/.config"
       TMPDIR: "/data/scratch"
       # 3-Role 0-GPU AI / LLM / Embedding Wiring (Topologies T1-T4)
       AI_MEMORY_TOPOLOGY: "${AI_MEMORY_TOPOLOGY:-T2-hybrid}"
@@ -94,12 +102,13 @@ services:
   curator:
     profiles:
       - curator
-    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.4.env}"
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set AI_MEMORY_DIGEST from digests/v1.0.5.env}"
     container_name: ai-memory-singleton-curator
     restart: unless-stopped
     depends_on:
       - ai-memory
     user: "${AI_MEMORY_UID_GID:-65532:0}"
+    working_dir: /data
     read_only: true
     cap_drop:
       - ALL

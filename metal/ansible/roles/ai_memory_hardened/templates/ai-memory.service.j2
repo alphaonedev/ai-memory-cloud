@@ -4,16 +4,17 @@
 
 [Unit]
 Description=ai-memory Hardened Persistent Memory Daemon ({{ ai_memory_mode }})
-After=network-online.target local-fs.target{% if ai_memory_mode == 'enterprise-fed' %} postgresql.service{% endif %}
+After=network-online.target local-fs.target{{ ' postgresql.service' if ai_memory_mode == 'enterprise-fed' else '' }}
 Wants=network-online.target
 
 [Service]
 Type=simple
 User={{ ai_memory_uid }}
 Group={{ ai_memory_gid }}
+WorkingDirectory={{ ai_memory_data_dir }}
 UMask=0007
 EnvironmentFile={{ ai_memory_env_file }}
-ExecStart={{ ai_memory_binary_path }} serve --host {{ ai_memory_bind_host }} --port {{ ai_memory_http_port }} --profile {{ ai_memory_profile }}{% if ai_memory_mode == 'enterprise-fed' %} --posture enterprise-federation{% endif %}
+ExecStart={{ ai_memory_binary_path }} serve --host {{ ai_memory_bind_host }} --port {{ ai_memory_http_port }} --tls-cert {{ ai_memory_runtime_certs_dir }}/server.crt --tls-key {{ ai_memory_runtime_certs_dir }}/server.key{% if ai_memory_mode == 'enterprise-fed' %} --mtls-allowlist {{ ai_memory_runtime_certs_dir }}/allowlist.txt{% endif %} --shutdown-grace-secs 90
 KillSignal=SIGTERM
 TimeoutStopSec=90
 Restart=on-failure

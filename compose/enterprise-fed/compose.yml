@@ -13,11 +13,11 @@ name: ai-memory-enterprise-fed
 
 services:
   ai-memory-pg19:
-    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_PG19_IMAGE_REPO:-alphaonedev/ai-memory-pg19}@${AI_MEMORY_PG19_DIGEST:?Set PG19 sha256 digest}"
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_PG19_IMAGE_REPO:-alphaonedev/pg19-age17-pgvec10}@${AI_MEMORY_PG19_DIGEST:?Set PG19 sha256 digest}"
     container_name: ai-memory-pg19
     restart: unless-stopped
-    # CloudNativePG-compatible non-root PostgreSQL UID/GID (zero gosu, zero root)
-    user: "${PG19_UID_GID:-26:26}"
+    # Non-root PostgreSQL UID/GID (zero gosu, zero root, zero shell entrypoint)
+    user: "${PG19_UID_GID:-999:999}"
     read_only: true
     cap_drop:
       - ALL
@@ -25,8 +25,9 @@ services:
       - no-new-privileges:true
     stop_signal: SIGINT
     stop_grace_period: 90s
+    entrypoint:
+      - "/usr/lib/postgresql/19/bin/postgres"
     command:
-      - "postgres"
       - "-c"
       - "dynamic_shared_memory_type=mmap"
       - "-c"
@@ -44,7 +45,7 @@ services:
       - "-c"
       - "shared_preload_libraries=age,vector"
       - "-c"
-      - "shared_buffers=${PG19_SHARED_BUFFERS:-512MB}"
+      - "shared_buffers=${PG19_SHARED_BUFFERS:-256MB}"
       - "-c"
       - "max_connections=${PG19_MAX_CONNECTIONS:-200}"
       - "-c"
@@ -70,21 +71,22 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${PG19_CPU_LIMIT:-4.0}"
-          memory: "${PG19_MEM_LIMIT:-8G}"
+          cpus: "${PG19_CPU_LIMIT:-2.0}"
+          memory: "${PG19_MEM_LIMIT:-2G}"
         reservations:
-          cpus: "${PG19_CPU_RESERVE:-2.0}"
-          memory: "${PG19_MEM_RESERVE:-2G}"
+          cpus: "${PG19_CPU_RESERVE:-0.5}"
+          memory: "${PG19_MEM_RESERVE:-512M}"
     networks:
       - ai-memory-db-net
 
   ai-memory:
-    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.4.env}"
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.5.env}"
     container_name: ai-memory-enterprise-fed
     restart: unless-stopped
     depends_on:
       - ai-memory-pg19
     user: "${AI_MEMORY_UID_GID:-65532:0}"
+    working_dir: /data
     read_only: true
     cap_drop:
       - ALL
@@ -92,36 +94,55 @@ services:
       - no-new-privileges:true
     stop_signal: SIGTERM
     stop_grace_period: 90s
+    # Unset image-baked AI_MEMORY_DB without invoking a shell so AI_MEMORY_STORE_URL binds to PG 19
+    entrypoint:
+      - "/usr/bin/env"
+      - "-u"
+      - "AI_MEMORY_DB"
+      - "/usr/local/bin/ai-memory"
     command:
       - "serve"
       - "--host"
       - "${AI_MEMORY_BIND_HOST:-0.0.0.0}"
       - "--port"
       - "9077"
-      - "--profile"
-      - "${AI_MEMORY_PROFILE:-full}"
-      - "--posture"
-      - "enterprise-federation"
+      - "--tls-cert"
+      - "/keys/runtime/server.crt"
+      - "--tls-key"
+      - "/keys/runtime/server.key"
+      - "--mtls-allowlist"
+      - "/keys/runtime/allowlist.txt"
+      - "--shutdown-grace-secs"
+      - "90"
     environment:
       # Full 9 Yards posture: asi-hard 32/32 + Batman Mode Forms 1-7 + mTLS
       AI_MEMORY_POSTURE: "enterprise-federation"
       AI_MEMORY_ASI_HARD: "true"
+      AI_MEMORY_FED_PEER_ATTESTATION: "${AI_MEMORY_FED_PEER_ATTESTATION:-{}}"
       AI_MEMORY_PROFILE: "${AI_MEMORY_PROFILE:-full}"
       AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
-      # Encrypted PG 19 store link (hostssl + verify-full + client-cert mTLS; search_path pins public first)
+      # Encrypted PG 19 store link (hostssl + verify-full; search_path pins public first)
       AI_MEMORY_PG_URL: "${AI_MEMORY_PG_URL:?Set sslmode=verify-full PG19 URL via KMS or 0600 .env}"
+      AI_MEMORY_STORE_URL: "${AI_MEMORY_PG_URL:?Set sslmode=verify-full PG19 URL via KMS or 0600 .env}"
       AI_MEMORY_PG_APP_ROLE: "${PG19_APP_ROLE:-aimem_app}"
       # Fail-closed auth & API mTLS (RO-only leaf certs & pubkeys; CA private key NEVER mounted)
       AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be injected via KMS or 0600 .env}"
+      AI_MEMORY_REQUIRE_API_KEY: "1"
+      AI_MEMORY_REQUIRE_TLS: "1"
       AI_MEMORY_TLS_CERT: "/keys/runtime/server.crt"
       AI_MEMORY_TLS_KEY: "/keys/runtime/server.key"
       AI_MEMORY_TLS_CA: "/keys/runtime/ca.crt"
       AI_MEMORY_TLS_CLIENT_ALLOWLIST: "/keys/runtime/allowlist.txt"
       AI_MEMORY_TLS_REQUIRE_CLIENT_CERT: "true"
+      AI_MEMORY_MTLS_AGENT_BINDING: "enforce"
+      AI_MEMORY_MTLS_AGENT_BINDING_MAP: "/keys/runtime/mtls-agent-map.txt"
+      AI_MEMORY_FED_CERT_PEER_BINDING: "enforce"
+      AI_MEMORY_FED_CERT_PEER_BINDING_MAP: "/keys/runtime/mtls-peer-map.txt"
       AI_MEMORY_VERIFY_PUBKEY: "/keys/runtime/operator-verify.pub"
       # Disk-backed cache & scratch (ZERO /tmp, /var/tmp, or /dev/shm)
       AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
       HOME: "/data/home"
+      XDG_CONFIG_HOME: "/data/home/.config"
       TMPDIR: "/data/scratch"
       # 3-Role 0-GPU AI / LLM / Embedding Wiring (Topologies T1-T4)
       AI_MEMORY_TOPOLOGY: "${AI_MEMORY_TOPOLOGY:-T3-internal-airgap}"
@@ -149,11 +170,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${AI_MEMORY_CPU_LIMIT:-4.0}"
-          memory: "${AI_MEMORY_MEM_LIMIT:-4G}"
+          cpus: "${AI_MEMORY_CPU_LIMIT:-2.0}"
+          memory: "${AI_MEMORY_MEM_LIMIT:-2G}"
         reservations:
-          cpus: "${AI_MEMORY_CPU_RESERVE:-1.0}"
-          memory: "${AI_MEMORY_MEM_RESERVE:-1G}"
+          cpus: "${AI_MEMORY_CPU_RESERVE:-0.5}"
+          memory: "${AI_MEMORY_MEM_RESERVE:-512M}"
     networks:
       - ai-memory-api-net
       - ai-memory-db-net
@@ -162,13 +183,14 @@ services:
   curator:
     profiles:
       - curator
-    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.4.env}"
+    image: "${REGISTRY_PREFIX:-ghcr.io}/${AI_MEMORY_IMAGE_REPO:-alphaonedev/ai-memory}@${AI_MEMORY_DIGEST:?Set immutable sha256 digest from digests/v1.0.5.env}"
     container_name: ai-memory-enterprise-curator
     restart: unless-stopped
     depends_on:
       - ai-memory-pg19
       - ai-memory
     user: "${AI_MEMORY_UID_GID:-65532:0}"
+    working_dir: /data
     read_only: true
     cap_drop:
       - ALL
@@ -176,6 +198,11 @@ services:
       - no-new-privileges:true
     stop_signal: SIGTERM
     stop_grace_period: 90s
+    entrypoint:
+      - "/usr/bin/env"
+      - "-u"
+      - "AI_MEMORY_DB"
+      - "/usr/local/bin/ai-memory"
     command:
       - "curator"
       - "--daemon"
@@ -183,9 +210,11 @@ services:
       AI_MEMORY_POSTURE: "enterprise-federation"
       AI_MEMORY_BATMAN_MODE: "${AI_MEMORY_BATMAN_MODE:-enforcing}"
       AI_MEMORY_PG_URL: "${AI_MEMORY_CURATOR_PG_URL:?Set least-privilege curator sslmode=verify-full PG19 URL}"
+      AI_MEMORY_STORE_URL: "${AI_MEMORY_CURATOR_PG_URL:?Set least-privilege curator sslmode=verify-full PG19 URL}"
       AI_MEMORY_API_KEY: "${AI_MEMORY_API_KEY:?AI_MEMORY_API_KEY (>=32 chars) must be injected via KMS or 0600 .env}"
       AI_MEMORY_EMBEDDER_CACHE: "/data/cache"
       HOME: "/data/home"
+      XDG_CONFIG_HOME: "/data/home/.config"
       TMPDIR: "/data/scratch"
       AI_MEMORY_LLM_BASE_URL: "${AI_MEMORY_LLM_BASE_URL:-}"
       AI_MEMORY_LLM_MODEL: "${AI_MEMORY_LLM_MODEL:-}"

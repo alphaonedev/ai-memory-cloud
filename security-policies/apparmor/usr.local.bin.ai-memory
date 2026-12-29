@@ -36,35 +36,38 @@ profile ai-memory /usr/local/bin/ai-memory flags=(enforce) {
   @{PROC}/@{pid}/limits r,
   /sys/devices/system/cpu/ r,
   /sys/devices/system/cpu/** r,
+  /sys/fs/cgroup/cpu.max r,
 
   # DNS & system trust anchors (plus corporate SSL_CERT_FILE bundles)
   /etc/resolv.conf r,
   /etc/hosts r,
+  /etc/host.conf r,
+  /etc/gai.conf r,
   /etc/ssl/certs/** r,
   /usr/local/share/ca-certificates/** r,
 
-  # Persistent disk-backed data, SQLite WAL (.db, .db-wal, .db-shm), embedder cache & scratch
+  # Persistent disk-backed data, SQLite WAL (.db, .db-wal, .db-shm), atomic key link, cache & scratch
   /var/lib/ai-memory/ r,
-  /var/lib/ai-memory/** rwkm,
+  /var/lib/ai-memory/** rwkml,
 
   # RO-only runtime leaf certificates & verification public keys (Audit Lock #2)
   /etc/ai-memory/runtime-certs/ r,
   /etc/ai-memory/runtime-certs/** r,
   deny /etc/ai-memory/runtime-certs/** w,
 
-  # Explicit kernel-enforced denials (verified by Gate 4 negative audit-log tests)
-  deny /etc/ai-memory/operator-ca/** rwkml,
-  deny /var/lib/postgresql/** rwkml,
-  deny /tmp/** rwkmlx,
-  deny /var/tmp/** rwkmlx,
-  deny /dev/shm/** rwkmlx,
-  deny /bin/sh rx,
-  deny /bin/bash rx,
-  deny /bin/dash rx,
-  deny /usr/bin/sh rx,
-  deny /usr/bin/bash rx,
-  deny /usr/bin/dash rx,
-  deny /usr/bin/curl rx,
-  deny /usr/bin/wget rx,
-  deny /usr/bin/python3* rx,
+  # Explicit kernel-enforced audited denials (verified by Gate 4 negative audit-log tests)
+  audit deny /etc/ai-memory/operator-ca/** rwkml,
+  audit deny /var/lib/postgresql/** rwkml,
+  audit deny /tmp/** rwkmlx,
+  audit deny /var/tmp/** rwkmlx,
+  audit deny /dev/shm/** rwkmlx,
+  audit deny /bin/sh rx,
+  audit deny /bin/bash rx,
+  audit deny /bin/dash rx,
+  audit deny /usr/bin/sh rx,
+  audit deny /usr/bin/bash rx,
+  audit deny /usr/bin/dash rx,
+  audit deny /usr/bin/curl rx,
+  audit deny /usr/bin/wget rx,
+  audit deny /usr/bin/python3* rx,
 }
