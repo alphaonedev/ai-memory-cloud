@@ -746,28 +746,28 @@ table.spec td{color:var(--ink-mid)}
 
     <div class="tl">
       <div class="tl-step">
-        <div class="st"><span>Stage 0</span><span>Dec 27&ndash;28, 2026</span></div>
+        <div class="st"><span>Stage 0 &middot; SHIPPED</span><span>Dec 29, 2026</span></div>
         <h4>v1.0.5 Patch 5 Core GA</h4>
-        <p>Ship <code>v1.0.5</code> across all 7 channels &amp; 14 crates with zero delay on <code>f2</code> (#10830).</p>
-        <div class="gate">Gate: Signed v1.0.5 tag + 24h DO V&amp;V soak</div>
+        <p>Shipped <code>v1.0.5</code> across all 7 channels, 14 crates, PyPI/npm SDKs &amp; SLSA-attested GHCR OCI (<code>#10830</code> CLOSED; <code>digests/v1.0.5.env</code> pinned).</p>
+        <div class="gate">Gate PASSED: Signed v1.0.5 tag + 24.07h 3-continent DO soak</div>
       </div>
       <div class="tl-step now">
-        <div class="st"><span>Stage 1 &middot; ACTIVE</span><span>Dec 28 &ndash; Jan 3</span></div>
-        <h4>Compose + Dual-OS Ansible MAC</h4>
-        <p>Ship Artifacts 2 &amp; 3 in <code>ai-memory-cloud</code>: <code>singleton-cluster</code> &amp; <code>enterprise-fed</code> Compose, Ubuntu AppArmor + RHEL/Rocky/Fedora SELinux Ansible role, and 7-gate <code>deploy_verify.py</code>.</p>
-        <div class="gate">Gate: Real-kernel KVM negative audit-log CI (&le;$15)</div>
+        <div class="st"><span>Stage 1&ndash;3 &middot; 14-DAY GA SPRINT</span><span>Dec 29 &ndash; Jan 12, 2027</span></div>
+        <h4>Live MAC Proof + Helm + Terraform GA</h4>
+        <p>Stage 1 Compose &amp; Dual-OS Ansible MAC delivered; running live Gate 4 Ubuntu AppArmor &amp; RHEL/Rocky/Fedora SELinux proofs (&le;$15, $0/hr teardown) + shipping Kubernetes Helm chart &amp; Top-5 cloud Terraform modules.</p>
+        <div class="gate">Gate: Real-kernel MAC audit proof + K8s/Terraform smoke (&le;$33 total)</div>
       </div>
       <div class="tl-step">
-        <div class="st"><span>Stage 2</span><span>Jan 4 &ndash; Jan 8, 2027</span></div>
+        <div class="st"><span>Stage 2B</span><span>Post-Jan-2 Firewall (v1.1.0)</span></div>
         <h4>Distroless + PG 19 Multi-Arch OCI</h4>
         <p>After Jan 2 <code>v1.1.0</code> Go/No-Go: land Artifact 1 in <code>ai-memory-mcp</code> &mdash; native mTLS CLI probe, <code>65532:0</code>, <code>@sha256:</code> pins, native <code>amd64/arm64</code> Distroless &amp; non-root PG 19 (<code>mmap</code> shm), merged-index Sigstore + SBOM.</p>
         <div class="gate">Gate: Distroless-only production cutover at v1.1.0</div>
       </div>
       <div class="tl-step">
-        <div class="st"><span>Stage 3</span><span>Jan 11 &ndash; Jan 16, 2027</span></div>
-        <h4>Enterprise Helm Chart (v1.1.x)</h4>
-        <p>Ship Artifact 4: K8s <code>PSS restricted</code> + OpenShift <code>restricted-v2</code> Helm chart with opt-in SPO AppArmor/SELinux, CNPG parity, and KMS/Kyverno hooks.</p>
-        <div class="gate">Gate: Multi-cloud K8s + OpenShift CI (&le;$25)</div>
+        <div class="st"><span>Stage 3 GA</span><span>By Jan 12, 2027</span></div>
+        <h4>Enterprise Helm &amp; Top-5 Terraform GA</h4>
+        <p>K8s <code>PSS restricted</code> + OpenShift <code>restricted-v2</code> Helm chart (EKS/GKE/AKS/DOKS) + Top-5 cloud Terraform modules, CNPG parity, and KMS/Kyverno hooks.</p>
+        <div class="gate">Gate: Multi-cloud K8s + Terraform CI &amp; live smoke (&le;$25)</div>
       </div>
       <div class="tl-step">
         <div class="st"><span>Stage 4</span><span>Late Jan &ndash; Mar 22, 2027</span></div>
